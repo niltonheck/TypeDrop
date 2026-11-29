@@ -10023,5 +10023,41 @@
         "url": "https://datatracker.ietf.org/doc/html/rfc2426"
       }
     ]
+  },
+  {
+    "date": "2026-11-29",
+    "name": "Typed Event Pipeline: Stream Ingestion, Transformation & Windowed Aggregation",
+    "difficulty": "Medium",
+    "description": "You're building the analytics ingestion core for a real-time monitoring dashboard. Raw events arrive from multiple sources, are transformed through a typed middleware pipeline, and then bucketed into fixed time windows to produce per-source aggregation summaries — the compiler must enforce every event variant, transformer signature, pipeline stage, and window report shape.",
+    "snippet": "// Core types you need to define and wire together:\n\ntype RawEvent =\n  | { kind: \"click\";  source: string; timestampMs: number; elementId: string; x: number; y: number }\n  | { kind: \"metric\"; source: string; timestampMs: number; name: string; value: number; unit: string }\n  | { kind: \"error\";  source: string; timestampMs: number; code: number; message: string; fatal: boolean };\n\n// EnrichedEvent must be DERIVED from RawEvent — not written by hand:\ntype EnrichedEvent = RawEvent extends infer E\n  ? E & { processedAt: number; pipelineId: string }\n  : never;\n\ntype Transformer<In, Out> = { name: string; transform: (event: In) => Out };\n\n// Main entry point:\nfunction ingestEvents(raw: RawEvent[], pipeline: Pipeline): PipelineResult { ... }\n\n// Helpers:\nfunction buildEnrichmentTransformer(pipelineId: string): Transformer<RawEvent, EnrichedEvent>\nfunction filterWindowsBySource(windows: WindowBucket[], source: string): WindowBucket[]\nfunction summariseWindows(windows: WindowBucket[]): WindowSummary\n",
+    "goals": [
+      "Define a three-variant discriminated union for RawEvent and derive EnrichedEvent from it using a distributive conditional type — no hand-written variants.",
+      "Implement ingestEvents to fold events through a Transformer chain and bucket the results into fixed-duration WindowBuckets grouped by (source, windowStart).",
+      "Compute per-bucket errorRate and totalMetricValue, and ensure counts uses Record<RawEvent[\"kind\"], number> so all three kinds are always present.",
+      "Implement summariseWindows to reduce all buckets into a single WindowSummary with totalEvents, peakErrorRate, dominantSource, and totalMetricValue."
+    ],
+    "hints": [
+      "For EnrichedEvent, try a distributive conditional: `type EnrichedEvent = RawEvent extends infer E ? E & { processedAt: number; pipelineId: string } : never` — the `extends infer E` trick distributes over each union member.",
+      "To fold the transformer chain in ingestEvents, seed Array.reduce with the RawEvent cast to `unknown` and let each stage's transform function narrow it — or just apply the single enrichment transformer directly and type the accumulator explicitly.",
+      "Group window buckets with a `Map<string, WindowBucket>` keyed by `${source}::${windowStart}` — this avoids nested maps and makes lookup O(1)."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Conditional Types & Distributive Behaviour",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html#distributive-conditional-types"
+      },
+      {
+        "title": "TypeScript Handbook — Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "MDN — Array.prototype.reduce",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      }
+    ]
   }
 ]
