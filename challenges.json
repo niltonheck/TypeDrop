@@ -10059,5 +10059,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
       }
     ]
+  },
+  {
+    "date": "2026-11-30",
+    "name": "Typed Workflow Engine: DAG Execution, Typed Step Runners & Execution Trace",
+    "difficulty": "Hard",
+    "description": "You're building the execution core for a low-code automation platform. Users define workflows as directed acyclic graphs (DAGs) of typed steps — HTTP calls, data transforms, conditionals, and delays — and the engine must resolve dependency order, run steps concurrently where possible, thread outputs between steps, and produce a fully-typed execution trace the compiler can verify end to end.",
+    "snippet": "// Core types and main function signature preview\n\ntype StepKind = \"http\" | \"transform\" | \"condition\" | \"delay\";\n\ntype StepKindToStep   = { http: HttpStep; transform: TransformStep; condition: ConditionStep; delay: DelayStep };\ntype StepKindToOutput = { http: HttpStepOutput; transform: TransformStepOutput; condition: ConditionStepOutput; delay: DelayStepOutput };\n\n// TODO: fill in the body of this generic\ntype StepRunner<K extends StepKind> = never; // your definition here\n\ntype StepRegistry = { [K in StepKind]: StepRunner<K> };\n\ntype Result<T, E> =\n  | { readonly ok: true;  readonly value: T }\n  | { readonly ok: false; readonly error: E };\n\ntype TopologicalOrder = Brand<readonly string[], \"TopologicalOrder\">;\ntype CycleError = { readonly kind: \"CycleError\"; readonly involvedIds: readonly string[] };\n\n// ── Function stubs ────────────────────────────────────────────\ndeclare function validateDAG(w: WorkflowDefinition): Result<TopologicalOrder, CycleError>;\ndeclare function buildStepRegistry(runners: StepRegistry): StepRegistry;\ndeclare function executeWorkflow(w: WorkflowDefinition, registry: StepRegistry): Promise<WorkflowTrace>;\n",
+    "goals": [
+      "Define `StepRunner<K extends StepKind>` using a mapped-type lookup so each runner receives the correct step variant and returns the correct output type.",
+      "Implement `validateDAG` using Kahn's algorithm or DFS to detect cycles and return a branded `TopologicalOrder` or a `CycleError` inside a `Result`.",
+      "Implement `executeWorkflow` to run independent steps concurrently (wave-by-wave with `Promise.all`), thread upstream outputs to each step's runner, and collect a fully-typed `WorkflowTrace`.",
+      "Implement `buildStepRegistry` using the `satisfies` operator to verify the runner map covers all four `StepKind` literals without losing specific types."
+    ],
+    "hints": [
+      "For `StepRunner<K>`, index into `StepKindToStep` and `StepKindToOutput` with `K` — `(step: StepKindToStep[K], upstream: UpstreamOutputs) => Promise<StepKindToOutput[K]>`.",
+      "A 'wave' in topological execution is the set of steps whose dependency ids are all already in the resolved-outputs map — collect each wave, run it with `Promise.all`, then repeat.",
+      "Use the `satisfies` keyword on the argument to `buildStepRegistry` (e.g. `runners satisfies StepRegistry`) to get exhaustiveness checking without widening the inferred type."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Conditional Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TypeScript 4.9 — `satisfies` operator",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
+      },
+      {
+        "title": "MDN — Promise.all",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+      }
+    ]
   }
 ]

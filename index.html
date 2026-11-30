@@ -41,18 +41,18 @@
     <!-- CHALLENGE_START -->
     <section class="challenge-card">
       <div class="challenge-header">
-        <span class="challenge-date">2026-11-29</span>
-        <span class="badge medium">Medium</span>
+        <span class="challenge-date">2026-11-30</span>
+        <span class="badge hard">Hard</span>
       </div>
-      <h2>Typed Event Pipeline: Stream Ingestion, Transformation &amp; Windowed Aggregation</h2>
-      <p>You're building the analytics ingestion core for a real-time monitoring dashboard. Raw events arrive from multiple sources, are transformed through a typed middleware pipeline, and then bucketed into fixed time windows to produce per-source aggregation summaries — the compiler must enforce every event variant, transformer signature, pipeline stage, and window report shape.</p>
+      <h2>Typed Workflow Engine: DAG Execution, Typed Step Runners &amp; Execution Trace</h2>
+      <p>You're building the execution core for a low-code automation platform. Users define workflows as directed acyclic graphs (DAGs) of typed steps — HTTP calls, data transforms, conditionals, and delays — and the engine must resolve dependency order, run steps concurrently where possible, thread outputs between steps, and produce a fully-typed execution trace the compiler can verify end to end.</p>
       <div class="challenge-goals">
         <h3>Goals</h3>
         <ul>
-          <li>Define a three-variant discriminated union for RawEvent and derive EnrichedEvent from it using a distributive conditional type — no hand-written variants.</li>
-          <li>Implement ingestEvents to fold events through a Transformer chain and bucket the results into fixed-duration WindowBuckets grouped by (source, windowStart).</li>
-          <li>Compute per-bucket errorRate and totalMetricValue, and ensure counts uses Record&lt;RawEvent[&quot;kind&quot;], number&gt; so all three kinds are always present.</li>
-          <li>Implement summariseWindows to reduce all buckets into a single WindowSummary with totalEvents, peakErrorRate, dominantSource, and totalMetricValue.</li>
+          <li>Define `StepRunner&lt;K extends StepKind&gt;` using a mapped-type lookup so each runner receives the correct step variant and returns the correct output type.</li>
+          <li>Implement `validateDAG` using Kahn's algorithm or DFS to detect cycles and return a branded `TopologicalOrder` or a `CycleError` inside a `Result`.</li>
+          <li>Implement `executeWorkflow` to run independent steps concurrently (wave-by-wave with `Promise.all`), thread upstream outputs to each step's runner, and collect a fully-typed `WorkflowTrace`.</li>
+          <li>Implement `buildStepRegistry` using the `satisfies` operator to verify the runner map covers all four `StepKind` literals without losing specific types.</li>
         </ul>
       </div>
       <div class="code-block">
@@ -62,27 +62,29 @@
           <span class="dot green"></span>
           <span class="code-block-title">challenge.ts</span>
         </div>
-        <pre><code class="language-typescript">// Core types you need to define and wire together:
+        <pre><code class="language-typescript">// Core types and main function signature preview
 
-type RawEvent =
-  | { kind: &quot;click&quot;;  source: string; timestampMs: number; elementId: string; x: number; y: number }
-  | { kind: &quot;metric&quot;; source: string; timestampMs: number; name: string; value: number; unit: string }
-  | { kind: &quot;error&quot;;  source: string; timestampMs: number; code: number; message: string; fatal: boolean };
+type StepKind = &quot;http&quot; | &quot;transform&quot; | &quot;condition&quot; | &quot;delay&quot;;
 
-// EnrichedEvent must be DERIVED from RawEvent — not written by hand:
-type EnrichedEvent = RawEvent extends infer E
-  ? E &amp; { processedAt: number; pipelineId: string }
-  : never;
+type StepKindToStep   = { http: HttpStep; transform: TransformStep; condition: ConditionStep; delay: DelayStep };
+type StepKindToOutput = { http: HttpStepOutput; transform: TransformStepOutput; condition: ConditionStepOutput; delay: DelayStepOutput };
 
-type Transformer&lt;In, Out&gt; = { name: string; transform: (event: In) =&gt; Out };
+// TODO: fill in the body of this generic
+type StepRunner&lt;K extends StepKind&gt; = never; // your definition here
 
-// Main entry point:
-function ingestEvents(raw: RawEvent[], pipeline: Pipeline): PipelineResult { ... }
+type StepRegistry = { [K in StepKind]: StepRunner&lt;K&gt; };
 
-// Helpers:
-function buildEnrichmentTransformer(pipelineId: string): Transformer&lt;RawEvent, EnrichedEvent&gt;
-function filterWindowsBySource(windows: WindowBucket[], source: string): WindowBucket[]
-function summariseWindows(windows: WindowBucket[]): WindowSummary
+type Result&lt;T, E&gt; =
+  | { readonly ok: true;  readonly value: T }
+  | { readonly ok: false; readonly error: E };
+
+type TopologicalOrder = Brand&lt;readonly string[], &quot;TopologicalOrder&quot;&gt;;
+type CycleError = { readonly kind: &quot;CycleError&quot;; readonly involvedIds: readonly string[] };
+
+// ── Function stubs ────────────────────────────────────────────
+declare function validateDAG(w: WorkflowDefinition): Result&lt;TopologicalOrder, CycleError&gt;;
+declare function buildStepRegistry(runners: StepRegistry): StepRegistry;
+declare function executeWorkflow(w: WorkflowDefinition, registry: StepRegistry): Promise&lt;WorkflowTrace&gt;;
 </code></pre>
       </div>
       <details class="challenge-hints-details">
@@ -90,33 +92,33 @@ function summariseWindows(windows: WindowBucket[]): WindowSummary
       <div class="challenge-hints">
         <h3>Hints</h3>
         <ul>
-          <li>For EnrichedEvent, try a distributive conditional: `type EnrichedEvent = RawEvent extends infer E ? E &amp; { processedAt: number; pipelineId: string } : never` — the `extends infer E` trick distributes over each union member.</li>
-          <li>To fold the transformer chain in ingestEvents, seed Array.reduce with the RawEvent cast to `unknown` and let each stage's transform function narrow it — or just apply the single enrichment transformer directly and type the accumulator explicitly.</li>
-          <li>Group window buckets with a `Map&lt;string, WindowBucket&gt;` keyed by `${source}::${windowStart}` — this avoids nested maps and makes lookup O(1).</li>
+          <li>For `StepRunner&lt;K&gt;`, index into `StepKindToStep` and `StepKindToOutput` with `K` — `(step: StepKindToStep[K], upstream: UpstreamOutputs) =&gt; Promise&lt;StepKindToOutput[K]&gt;`.</li>
+          <li>A 'wave' in topological execution is the set of steps whose dependency ids are all already in the resolved-outputs map — collect each wave, run it with `Promise.all`, then repeat.</li>
+          <li>Use the `satisfies` keyword on the argument to `buildStepRegistry` (e.g. `runners satisfies StepRegistry`) to get exhaustiveness checking without widening the inferred type.</li>
         </ul>
       </div>
       </details>
       <div class="challenge-docs">
         <h3>Useful resources</h3>
         <ul>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Discriminated Unions</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html#distributive-conditional-types" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Conditional Types &amp; Distributive Behaviour</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Conditional Types</a></li>
           <li><a href="https://www.typescriptlang.org/docs/handbook/2/mapped-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Mapped Types</a></li>
-          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce" target="_blank" rel="noopener noreferrer">MDN — Array.prototype.reduce</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator" target="_blank" rel="noopener noreferrer">TypeScript 4.9 — `satisfies` operator</a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all" target="_blank" rel="noopener noreferrer">MDN — Promise.all</a></li>
         </ul>
       </div>
       <div class="cta-row">
-        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-11-29" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-11-30" target="_blank" rel="noopener noreferrer">
           <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
         </a>
-        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-11-29" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-11-30" target="_blank" rel="noopener noreferrer">
           <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
         </a>
       </div>
       <div class="clone-section">
         <h3>Or clone locally</h3>
         <div class="clone-box">
-          <code id="clone-cmd">git clone -b challenge/2026-11-29 https://github.com/niltonheck/typedrop.git</code>
+          <code id="clone-cmd">git clone -b challenge/2026-11-30 https://github.com/niltonheck/typedrop.git</code>
           <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
         </div>
       </div>
