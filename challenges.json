@@ -10095,5 +10095,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
       }
     ]
+  },
+  {
+    "date": "2026-12-03",
+    "name": "Typed Inventory Tracker: Stock Mutations, Low-Stock Alerts & Audit Log",
+    "difficulty": "Medium",
+    "description": "You're building the inventory management core for a small e-commerce warehouse. Products arrive in shipments, get reserved for orders, and are adjusted for damage — every mutation must be tracked in a typed audit log, and the system must surface low-stock alerts with enough context for the ops team to act on them.",
+    "snippet": "// Core domain types + main function signatures\n\nexport type MutationKind =\n  | \"restock\" | \"reservation\" | \"release\" | \"sale\" | \"adjustment\";\n\nexport type StockMutation =\n  | { kind: \"restock\";     skuId: string; qty: number; supplierId: string }\n  | { kind: \"reservation\"; skuId: string; qty: number; orderId: string }\n  | { kind: \"release\";     skuId: string; qty: number; orderId: string }\n  | { kind: \"sale\";        skuId: string; qty: number; orderId: string }\n  | { kind: \"adjustment\";  skuId: string; qty: number; reason: string; delta: number };\n\nexport type MutationResult =\n  | { ok: true;  entry: AuditEntry }\n  | { ok: false; error: string };\n\n// Apply one mutation → validates rules, updates state, appends audit entry\nexport function applyMutation(\n  state: InventoryState,\n  mutation: StockMutation\n): MutationResult { ... }\n\n// available = onHand − reserved, sorted ascending\nexport function getAvailableStock(state: InventoryState): AvailableStock[] { ... }\n\n// Products at/below alertThreshold → critical (0) first, then warning\nexport function getLowStockAlerts(state: InventoryState): LowStockAlert[] { ... }\n\n// All audit entries for a SKU, optionally filtered by MutationKind\nexport function getAuditTrail(\n  state: InventoryState, skuId: string, filter?: MutationKind\n): AuditEntry[] { ... }\n",
+    "goals": [
+      "Implement `applyMutation` to validate and apply each discriminated-union mutation variant, updating state in place and returning a typed MutationResult.",
+      "Implement `getAvailableStock` to derive available quantity per product and return results sorted ascending.",
+      "Implement `getLowStockAlerts` to detect products at or below their threshold, assigning severity and sorting critical alerts before warnings.",
+      "Implement `getAuditTrail` to filter the append-only log by skuId and optionally by MutationKind, preserving chronological order."
+    ],
+    "hints": [
+      "Use a `switch` on `mutation.kind` to exhaustively narrow the discriminated union — the compiler will warn you if you miss a branch.",
+      "The `MutationResult` union lets you return either `{ ok: true, entry }` or `{ ok: false, error }` without any type assertions — lean on it for all validation failures.",
+      "For `getLowStockAlerts`, compute `available` once per product and compare it to `alertThreshold` before deciding severity — a small helper function keeps the logic clean."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Utility Types (Pick, Record, Readonly)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Narrowing (switch / exhaustive checks)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#the-never-type"
+      },
+      {
+        "title": "MDN — Array.prototype.sort()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+      }
+    ]
   }
 ]
