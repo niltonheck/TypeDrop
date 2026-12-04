@@ -10131,5 +10131,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
       }
     ]
+  },
+  {
+    "date": "2026-12-04",
+    "name": "Typed Permission System: Role Hierarchies, Policy Evaluation & Access Audit",
+    "difficulty": "Hard",
+    "description": "You're building the authorization core for a multi-tenant SaaS platform. Every API action must be checked against a policy engine that resolves role hierarchies, evaluates attribute-based conditions, and records a fully-typed access decision in an audit trail — the compiler must enforce every role shape, policy variant, condition predicate, and decision outcome.",
+    "snippet": "// Core types and main function signature preview\n\ndeclare const __brand: unique symbol;\ntype Brand<T, B> = T & { readonly [__brand]: B };\n\ntype PolicyId   = Brand<string, \"PolicyId\">;\ntype TenantId   = Brand<string, \"TenantId\">;\ntype UserId     = Brand<string, \"UserId\">;\n\ntype Action = \"read\" | \"write\" | \"delete\" | \"admin\" | \"share\";\n\ntype Role =\n  | { kind: \"builtin\"; name: \"viewer\" | \"editor\" | \"owner\" }\n  | { kind: \"custom\";  name: string; inherits: ReadonlyArray<Role> }\n  | { kind: \"service\"; serviceId: string; scopes: ReadonlyArray<Action> };\n\ntype AccessDecision =\n  | { verdict: \"granted\"; requestId: string; grantedBy: PolicyId }\n  | { verdict: \"denied\";  requestId: string;\n      reason: \"explicit_deny\" | \"no_matching_allow\" | \"condition_failed\";\n      failedPolicyId: PolicyId | null };\n\ntype Frozen<T> = { readonly [K in keyof T]: T[K] };\n\n// Main evaluation entry point\ndeclare function evaluateAccess(request: AccessRequest): AccessDecision;\n\n// Audit wrapper — log entries are frozen once appended\ndeclare function auditAccess(\n  request: AccessRequest,\n  log: Frozen<AccessDecision>[]\n): AccessDecision;",
+    "goals": [
+      "Define all branded ID types, discriminated union types (Role, Condition, Policy, AccessDecision), and the Frozen<T> mapped-type utility with zero use of `any`.",
+      "Implement collectAllowedActions with recursive inheritance resolution and a cycle-guard Set, and evaluateCondition with exhaustive narrowing over every Condition variant.",
+      "Implement evaluatePolicy returning 'allow' | 'deny' | 'inapplicable' by checking action membership and evaluating all attached conditions.",
+      "Implement evaluateAccess using the full deny-overrides-allow algorithm (explicit deny → granted → no_matching_allow) and auditAccess to append Frozen decisions to the log."
+    ],
+    "hints": [
+      "For Frozen<T>, a mapped type `{ readonly [K in keyof T]: T[K] }` makes every property readonly — apply it to AccessDecision before pushing to the log.",
+      "Use a `Set<Role>` passed by reference through recursive calls to collectAllowedActions and resolveRolePolicies to break cycles — check `visited.has(role)` before recursing.",
+      "In evaluateAccess, collect deny results first with Array.filter narrowed to the 'deny' branch; if any exist, short-circuit — only then look for the first 'allow'."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Recursive Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html#the-readonly-modifier"
+      },
+      {
+        "title": "TypeScript Deep Dive — Branded Types",
+        "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
+      }
+    ]
   }
 ]
