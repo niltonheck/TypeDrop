@@ -10167,5 +10167,41 @@
         "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
       }
     ]
+  },
+  {
+    "date": "2026-12-05",
+    "name": "Typed Recipe Box: Ingredient Scaling, Diet Filtering & Shopping List",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a recipe management app. Home cooks store recipes with typed ingredients and dietary tags, scale servings up or down, filter their recipe box by diet, and export a consolidated shopping list — the compiler must enforce every ingredient shape, scaling calculation, filter predicate, and list entry.",
+    "snippet": "export type Unit = \"g\" | \"kg\" | \"ml\" | \"l\" | \"tsp\" | \"tbsp\" | \"cup\" | \"piece\" | \"pinch\";\nexport type DietTag = \"vegan\" | \"vegetarian\" | \"gluten-free\" | \"dairy-free\" | \"nut-free\";\n\nexport interface Ingredient {\n  name: string;\n  quantity: number;\n  unit: Unit;\n}\n\nexport interface Recipe {\n  id: string;\n  title: string;\n  servings: number;\n  dietTags: DietTag[];\n  ingredients: Ingredient[];\n}\n\nexport type ShoppingList = Map<string, Ingredient>;\n\nexport function scaleRecipe(recipe: Recipe, targetServings: number): Recipe { ... }\nexport function filterRecipes(recipes: Recipe[], requiredTags: DietTag[]): Recipe[] { ... }\nexport function buildShoppingList(recipes: Recipe[]): ShoppingList { ... }\nexport function formatShoppingList(list: ShoppingList): string { ... }",
+    "goals": [
+      "Implement `scaleRecipe` to proportionally adjust all ingredient quantities for a target serving size without mutating the original recipe.",
+      "Implement `filterRecipes` to return only recipes that carry every tag in `requiredTags` (AND semantics).",
+      "Implement `buildShoppingList` to merge ingredients across recipes using a compound `name|unit` key, summing quantities for matching entries.",
+      "Implement `formatShoppingList` to produce a sorted, human-readable string from a ShoppingList map."
+    ],
+    "hints": [
+      "A compound key like `\"${name}|${unit}\"` (a template literal type pattern) is perfect for uniquely identifying mergeable ingredients in a Map.",
+      "Use `Array.prototype.every` to check that a recipe's `dietTags` array includes every element of `requiredTags` — one line, no loops needed.",
+      "When scaling, spread the recipe and map over its ingredients array to build new objects — TypeScript will keep all types intact without any assertions."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript – Union Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types"
+      },
+      {
+        "title": "TypeScript – Mapped & Template Literal Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html"
+      },
+      {
+        "title": "MDN – Map",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+      },
+      {
+        "title": "MDN – Array.prototype.every",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/every"
+      }
+    ]
   }
 ]
