@@ -10203,5 +10203,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/every"
       }
     ]
+  },
+  {
+    "date": "2026-12-07",
+    "name": "Typed Query Planner: Schema Inference, Join Resolution & Cost-Based Optimization",
+    "difficulty": "Hard",
+    "description": "You're building the query planning core for an in-process analytical database. Clients submit structured queries over a typed schema registry — selecting columns, applying filters, and joining tables — and the planner must infer the output row shape, resolve join compatibility, choose a cost-ranked execution plan, and surface typed errors when the query is invalid.",
+    "snippet": "// Core types and main function signatures\n\ntype ColumnType =\n  | { kind: \"string\" } | { kind: \"number\" }\n  | { kind: \"boolean\" } | { kind: \"date\" }\n  | { kind: \"nullable\"; inner: ColumnType };\n\ntype ColumnMap = Record<string, ColumnType>;\n\ninterface TableSchema<Name extends string, Cols extends ColumnMap> {\n  name: Name;\n  columns: Cols;\n}\n\ntype SchemaRegistry = Record<string, TableSchema<string, ColumnMap>>;\n\ntype Result<T, E> =\n  | { ok: true;  value: T }\n  | { ok: false; error: E };\n\n// — Main functions to implement —\n\nfunction resolveQueryColumns<R extends SchemaRegistry>(\n  query: SelectQuery<R>,\n  registry: R\n): Result<string[], QueryError> { ... }\n\nfunction buildPlan<R extends SchemaRegistry>(\n  query: SelectQuery<R>,\n  registry: R,\n  indexes: IndexHints\n): Result<PlanNode, QueryError> { ... }\n\nfunction estimateCost(plan: PlanNode, stats: TableStats): number { ... }\n\nfunction optimizePlan(plan: PlanNode, stats: TableStats): PlanNode { ... }",
+    "goals": [
+      "Define a fully recursive, discriminated-union query AST (`SelectQuery`) and physical plan tree (`PlanNode`) that the TypeScript compiler can exhaustively check.",
+      "Implement `resolveQueryColumns` to validate table and column references against a typed schema registry, returning qualified names or a typed `QueryError`.",
+      "Implement `buildPlan` to translate the validated AST into a cost-aware physical plan, pushing filters down and choosing `IndexScan` over `SeqScan` when index hints apply.",
+      "Implement `estimateCost` (exhaustive over every `PlanNode` variant) and `optimizePlan` (bottom-up recursive rewrite replacing eligible `NestedLoop` nodes with `HashJoin`)."
+    ],
+    "hints": [
+      "Model `FilterPredicate` and `PlanNode` as recursive types — TypeScript supports self-referential type aliases in discriminated unions.",
+      "Your `Result<T, E>` Ok/Err variants let you propagate the *first* `QueryError` upward with an early return — pattern-match on `result.ok` before continuing.",
+      "For `estimateCost` to be exhaustive, use a `switch (plan.kind)` with a `default` branch that assigns to `never` — the compiler will catch any missing variant."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Recursive Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html#the-array-type"
+      },
+      {
+        "title": "TypeScript Handbook — Generics & Constraints",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html#generic-constraints"
+      },
+      {
+        "title": "TypeScript 4.9 — The `satisfies` Operator",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
+      }
+    ]
   }
 ]
