@@ -41,18 +41,18 @@
     <!-- CHALLENGE_START -->
     <section class="challenge-card">
       <div class="challenge-header">
-        <span class="challenge-date">2026-12-07</span>
-        <span class="badge hard">Hard</span>
+        <span class="challenge-date">2026-12-08</span>
+        <span class="badge easy">Easy</span>
       </div>
-      <h2>Typed Query Planner: Schema Inference, Join Resolution &amp; Cost-Based Optimization</h2>
-      <p>You're building the query planning core for an in-process analytical database. Clients submit structured queries over a typed schema registry — selecting columns, applying filters, and joining tables — and the planner must infer the output row shape, resolve join compatibility, choose a cost-ranked execution plan, and surface typed errors when the query is invalid.</p>
+      <h2>Typed Expense Splitter: Group Debts, Settlement Plan &amp; Balance Sheet</h2>
+      <p>You're building the core logic for a group-expense app (think Splitwise lite). Friends log shared expenses, the app tracks who owes whom, and at checkout it produces a minimal settlement plan so everyone knows exactly who pays whom — the compiler must enforce every expense shape, participant role, and balance entry.</p>
       <div class="challenge-goals">
         <h3>Goals</h3>
         <ul>
-          <li>Define a fully recursive, discriminated-union query AST (`SelectQuery`) and physical plan tree (`PlanNode`) that the TypeScript compiler can exhaustively check.</li>
-          <li>Implement `resolveQueryColumns` to validate table and column references against a typed schema registry, returning qualified names or a typed `QueryError`.</li>
-          <li>Implement `buildPlan` to translate the validated AST into a cost-aware physical plan, pushing filters down and choosing `IndexScan` over `SeqScan` when index hints apply.</li>
-          <li>Implement `estimateCost` (exhaustive over every `PlanNode` variant) and `optimizePlan` (bottom-up recursive rewrite replacing eligible `NestedLoop` nodes with `HashJoin`).</li>
+          <li>Define the `Group` type with a `ReadonlySet&lt;ParticipantId&gt;` and a `readonly` expense array, and implement `createGroup` to brand raw strings into `ParticipantId`.</li>
+          <li>Implement `addExpense` with all three validation rules, returning the correct `ExpenseError` discriminant and a new (non-mutated) `Group` on success.</li>
+          <li>Implement `computeBalances` to compute each participant's net balance in cents using integer (floor) division for equal splits.</li>
+          <li>Implement `settleUp` using the greedy creditor/debtor matching algorithm, then wire everything together in `summarize`.</li>
         </ul>
       </div>
       <div class="code-block">
@@ -62,75 +62,61 @@
           <span class="dot green"></span>
           <span class="code-block-title">challenge.ts</span>
         </div>
-        <pre><code class="language-typescript">// Core types and main function signatures
+        <pre><code class="language-typescript">// Key types at a glance
+type ParticipantId = string &amp; { readonly __brand: &quot;ParticipantId&quot; };
 
-type ColumnType =
-  | { kind: &quot;string&quot; } | { kind: &quot;number&quot; }
-  | { kind: &quot;boolean&quot; } | { kind: &quot;date&quot; }
-  | { kind: &quot;nullable&quot;; inner: ColumnType };
+type Expense = {
+  id: string;
+  paidBy: ParticipantId;
+  amount: number;                               // cents, &gt; 0
+  splitAmong: [ParticipantId, ...ParticipantId[]]; // non-empty
+  description: string;
+};
 
-type ColumnMap = Record&lt;string, ColumnType&gt;;
+type Result&lt;T, E&gt; = { ok: true; value: T } | { ok: false; error: E };
 
-interface TableSchema&lt;Name extends string, Cols extends ColumnMap&gt; {
-  name: Name;
-  columns: Cols;
-}
+type BalanceEntry = { participantId: ParticipantId; net: number };
+type Settlement   = { from: ParticipantId; to: ParticipantId; amount: number };
 
-type SchemaRegistry = Record&lt;string, TableSchema&lt;string, ColumnMap&gt;&gt;;
-
-type Result&lt;T, E&gt; =
-  | { ok: true;  value: T }
-  | { ok: false; error: E };
-
-// — Main functions to implement —
-
-function resolveQueryColumns&lt;R extends SchemaRegistry&gt;(
-  query: SelectQuery&lt;R&gt;,
-  registry: R
-): Result&lt;string[], QueryError&gt; { ... }
-
-function buildPlan&lt;R extends SchemaRegistry&gt;(
-  query: SelectQuery&lt;R&gt;,
-  registry: R,
-  indexes: IndexHints
-): Result&lt;PlanNode, QueryError&gt; { ... }
-
-function estimateCost(plan: PlanNode, stats: TableStats): number { ... }
-
-function optimizePlan(plan: PlanNode, stats: TableStats): PlanNode { ... }</code></pre>
+// Functions you must implement:
+declare function createGroup(ids: [string, ...string[]]): Group;
+declare function addExpense(group: Group, expense: Expense): Result&lt;Group, ExpenseError&gt;;
+declare function computeBalances(group: Group): BalanceEntry[];
+declare function settleUp(balances: BalanceEntry[]): Settlement[];
+declare function summarize(group: Group): { balances: BalanceEntry[]; settlements: Settlement[] };</code></pre>
       </div>
       <details class="challenge-hints-details">
         <summary>Hints (click to reveal)</summary>
       <div class="challenge-hints">
         <h3>Hints</h3>
         <ul>
-          <li>Model `FilterPredicate` and `PlanNode` as recursive types — TypeScript supports self-referential type aliases in discriminated unions.</li>
-          <li>Your `Result&lt;T, E&gt;` Ok/Err variants let you propagate the *first* `QueryError` upward with an early return — pattern-match on `result.ok` before continuing.</li>
-          <li>For `estimateCost` to be exhaustive, use a `switch (plan.kind)` with a `default` branch that assigns to `never` — the compiler will catch any missing variant.</li>
+          <li>A branded type like `string &amp; { readonly __brand: 'ParticipantId' }` lets you cast once in `pid()` and stay type-safe everywhere else — no repeated `as` needed.</li>
+          <li>For `Result&lt;T, E&gt;`, narrow with `if (result.ok)` — TypeScript will automatically refine `result` to the `{ ok: true; value: T }` branch inside the block.</li>
+          <li>In `settleUp`, sort creditors and debtors by absolute net value descending, then loop: settle `Math.min(|debtor|, creditor)` cents, adjust both, and splice out any that reach zero.</li>
         </ul>
       </div>
       </details>
       <div class="challenge-docs">
         <h3>Useful resources</h3>
         <ul>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Discriminated Unions</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/objects.html#the-array-type" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Recursive Types</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html#generic-constraints" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Generics &amp; Constraints</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator" target="_blank" rel="noopener noreferrer">TypeScript 4.9 — The `satisfies` Operator</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/types-from-types.html" target="_blank" rel="noopener noreferrer">TypeScript — Branded / Nominal Types</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript — Discriminated Unions</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript — Utility Types (Readonly, Record, …)</a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce" target="_blank" rel="noopener noreferrer">MDN — Array.prototype.reduce</a></li>
         </ul>
       </div>
       <div class="cta-row">
-        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-07" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-08" target="_blank" rel="noopener noreferrer">
           <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
         </a>
-        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-07" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-08" target="_blank" rel="noopener noreferrer">
           <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
         </a>
       </div>
       <div class="clone-section">
         <h3>Or clone locally</h3>
         <div class="clone-box">
-          <code id="clone-cmd">git clone -b challenge/2026-12-07 https://github.com/niltonheck/typedrop.git</code>
+          <code id="clone-cmd">git clone -b challenge/2026-12-08 https://github.com/niltonheck/typedrop.git</code>
           <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
         </div>
       </div>

@@ -10239,5 +10239,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
       }
     ]
+  },
+  {
+    "date": "2026-12-08",
+    "name": "Typed Expense Splitter: Group Debts, Settlement Plan & Balance Sheet",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a group-expense app (think Splitwise lite). Friends log shared expenses, the app tracks who owes whom, and at checkout it produces a minimal settlement plan so everyone knows exactly who pays whom — the compiler must enforce every expense shape, participant role, and balance entry.",
+    "snippet": "// Key types at a glance\ntype ParticipantId = string & { readonly __brand: \"ParticipantId\" };\n\ntype Expense = {\n  id: string;\n  paidBy: ParticipantId;\n  amount: number;                               // cents, > 0\n  splitAmong: [ParticipantId, ...ParticipantId[]]; // non-empty\n  description: string;\n};\n\ntype Result<T, E> = { ok: true; value: T } | { ok: false; error: E };\n\ntype BalanceEntry = { participantId: ParticipantId; net: number };\ntype Settlement   = { from: ParticipantId; to: ParticipantId; amount: number };\n\n// Functions you must implement:\ndeclare function createGroup(ids: [string, ...string[]]): Group;\ndeclare function addExpense(group: Group, expense: Expense): Result<Group, ExpenseError>;\ndeclare function computeBalances(group: Group): BalanceEntry[];\ndeclare function settleUp(balances: BalanceEntry[]): Settlement[];\ndeclare function summarize(group: Group): { balances: BalanceEntry[]; settlements: Settlement[] };",
+    "goals": [
+      "Define the `Group` type with a `ReadonlySet<ParticipantId>` and a `readonly` expense array, and implement `createGroup` to brand raw strings into `ParticipantId`.",
+      "Implement `addExpense` with all three validation rules, returning the correct `ExpenseError` discriminant and a new (non-mutated) `Group` on success.",
+      "Implement `computeBalances` to compute each participant's net balance in cents using integer (floor) division for equal splits.",
+      "Implement `settleUp` using the greedy creditor/debtor matching algorithm, then wire everything together in `summarize`."
+    ],
+    "hints": [
+      "A branded type like `string & { readonly __brand: 'ParticipantId' }` lets you cast once in `pid()` and stay type-safe everywhere else — no repeated `as` needed.",
+      "For `Result<T, E>`, narrow with `if (result.ok)` — TypeScript will automatically refine `result` to the `{ ok: true; value: T }` branch inside the block.",
+      "In `settleUp`, sort creditors and debtors by absolute net value descending, then loop: settle `Math.min(|debtor|, creditor)` cents, adjust both, and splice out any that reach zero."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript — Branded / Nominal Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html"
+      },
+      {
+        "title": "TypeScript — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript — Utility Types (Readonly, Record, …)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "MDN — Array.prototype.reduce",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      }
+    ]
   }
 ]
