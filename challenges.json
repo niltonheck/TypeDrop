@@ -10275,5 +10275,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
       }
     ]
+  },
+  {
+    "date": "2026-12-09",
+    "name": "Typed Workflow Engine: DAG Execution, Step Retries & Run Telemetry",
+    "difficulty": "Hard",
+    "description": "You're building the execution core for a workflow automation platform. Users define pipelines as directed acyclic graphs (DAGs) of typed steps — each step declares its input/output contract, retry policy, and dependencies. The engine must topologically schedule steps, propagate outputs as inputs to dependents, enforce retry budgets, and emit a fully-typed telemetry trace so operators can diagnose failures.",
+    "snippet": "// Key types and main function signatures\n\ntype Brand<T, B> = T & { readonly [__brand]: unique symbol };\nexport type StepId = Brand<string, \"StepId\">;\nexport type RunId  = Brand<string, \"RunId\">;\n\nexport interface StepDef<I, O> {\n  id: StepId;\n  dependsOn: StepId[];\n  retry: { maxRetries: number; delayMs: number };\n  run: (input: I) => Promise<O>;\n}\n\n// TODO: replace `never` with a 3-member discriminated union\nexport type StepResult<T> = never;\n\n// TODO: replace `never` with a 5-member discriminated union\nexport type TelemetryEvent = never;\n\nexport interface WorkflowRun {\n  runId: RunId;\n  startedAt: number;\n  finishedAt: number;\n  results: Record<string, StepResult<unknown>>;\n  telemetry: TelemetryEvent[];\n}\n\nexport function buildExecutionOrder(workflow: Workflow): StepId[] | CycleError { ... }\nexport async function runWorkflow(workflow: Workflow): Promise<WorkflowRun> { ... }\nexport function summariseRun(run: WorkflowRun): RunSummary { ... }\n",
+    "goals": [
+      "Define `StepResult<T>` and `TelemetryEvent` as fully-typed discriminated unions with the exact members listed in the TODO comments.",
+      "Implement `buildExecutionOrder` using a topological sort (e.g. Kahn's algorithm) that returns a `CycleError` — not a thrown exception — when a cycle is detected.",
+      "Implement `runWorkflow` to execute steps in dependency order, retry failing steps per their `RetryPolicy`, skip downstream steps when a dependency fails, and emit correctly-typed telemetry events throughout.",
+      "Implement `summariseRun` to reduce a `WorkflowRun` into a `RunSummary` by exhaustively matching every `StepResult` variant with no `any` or type assertions."
+    ],
+    "hints": [
+      "For `StepResult<T>` and `TelemetryEvent`, the `status`/`kind` literal field is what TypeScript uses to narrow — make sure each member has a unique string literal there.",
+      "Kahn's algorithm: build an in-degree map, push all zero-in-degree nodes into a queue, and pop/process — if the sorted list is shorter than the total node count, a cycle exists.",
+      "In `runWorkflow`, keep a `stepOutputs: Record<string, unknown>` map and pass it as the `input` to every step's `run` function — this lets downstream steps read whatever upstream steps produced."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Generics",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+      },
+      {
+        "title": "TypeScript Handbook — Utility Types (Record, Extract, …)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "MDN — Kahn's topological sort (Graph algorithms)",
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Graph"
+      }
+    ]
   }
 ]
