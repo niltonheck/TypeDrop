@@ -10311,5 +10311,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Glossary/Graph"
       }
     ]
+  },
+  {
+    "date": "2026-12-10",
+    "name": "Typed Movie Night: Watchlist Curation, Rating Aggregation & Recommendation Tags",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a personal movie-tracking app. Users maintain a typed watchlist of films, log their ratings after watching, and the app surfaces aggregated stats plus auto-generated recommendation tags — the compiler must enforce every film shape, watch status, rating range, and tag variant.",
+    "snippet": "// Core types at a glance\n\ntype Rating = number & { readonly __brand: \"Rating\" };\n\ntype Genre = \"action\" | \"comedy\" | \"drama\" | \"horror\"\n           | \"sci-fi\" | \"documentary\" | \"animation\" | \"thriller\";\n\ntype Film = {\n  readonly id: string;\n  readonly title: string;\n  readonly year: number;\n  readonly genres: readonly [Genre, ...Genre[]]; // at least one\n  readonly runtimeMinutes: number;\n};\n\ntype WatchStatus =\n  | { readonly status: \"unwatched\" }\n  | { readonly status: \"watched\"; readonly rating: Rating; readonly watchedAt: Date };\n\ntype WatchlistEntry = Film & WatchStatus;\n\ntype Result<T, E> =\n  | { readonly ok: true;  readonly value: T }\n  | { readonly ok: false; readonly error: E };\n\n// Main functions to implement:\ndeclare function addToWatchlist(film: Film): WatchlistEntry;\ndeclare function markWatched(\n  entry: WatchlistEntry, rawRating: number, watchedAt: Date\n): Result<WatchlistEntry, WatchlistError>;\ndeclare function aggregateStats(watchlist: readonly WatchlistEntry[]): WatchlistStats;\ndeclare function getRecommendationTags(entry: WatchlistEntry & Watched): RecommendationTag[];",
+    "goals": [
+      "Implement `makeRating` as a branded-type constructor that validates the integer range [1, 10].",
+      "Implement `markWatched` returning a typed `Result` — handling the already-watched and invalid-rating error cases via the discriminated `WatchlistError` union.",
+      "Implement `aggregateStats` in a single pass over the watchlist, correctly narrowing `WatchStatus` to accumulate rating totals, runtime, and the top-rated entry.",
+      "Implement `getRecommendationTags` to derive the correct `RecommendationTag[]` from a narrowed `WatchlistEntry & Watched` intersection."
+    ],
+    "hints": [
+      "A discriminated union on `status` lets the compiler know which fields are available — use `if (entry.status === 'watched')` to unlock `rating` and `watchedAt` without casting.",
+      "For `aggregateStats`, track a running `ratingSum`, `watchedCount`, `watchedRuntime`, and `topEntry` variable inside one `for...of` loop — only update them inside the `'watched'` branch.",
+      "`RecommendationTag` values are not mutually exclusive — build an array by pushing each tag whose condition is true, and check `must-watch` before (or in addition to) `highly-rated` since both can apply."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript – Narrowing (discriminated unions)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript – Utility Types (Readonly, Pick, Omit…)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "TypeScript – Intersection Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html#intersection-types"
+      },
+      {
+        "title": "TypeScript – Template Literal & Branded Types (handbook)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html"
+      }
+    ]
   }
 ]

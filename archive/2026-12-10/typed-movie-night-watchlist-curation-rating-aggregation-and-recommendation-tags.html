@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeDrop — Typed Movie Night: Watchlist Curation, Rating Aggregation &amp; Recommendation Tags</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-400-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-700-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1/themes/prism-tomorrow.min.css">
+  <link rel="icon" href="../../misc/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1><a href="../../index.html" style="color: inherit; text-decoration: none;">TypeDrop</a></h1>
+      <p class="tagline">2026-12-10 Challenge</p>
+    </header>
+
+    <section class="challenge-card">
+      <div class="challenge-header">
+        <span class="challenge-date">2026-12-10</span>
+        <span class="badge easy">Easy</span>
+      </div>
+      <h2>Typed Movie Night: Watchlist Curation, Rating Aggregation &amp; Recommendation Tags</h2>
+      <p>You're building the core logic for a personal movie-tracking app. Users maintain a typed watchlist of films, log their ratings after watching, and the app surfaces aggregated stats plus auto-generated recommendation tags — the compiler must enforce every film shape, watch status, rating range, and tag variant.</p>
+      <div class="challenge-goals">
+        <h3>Goals</h3>
+        <ul>
+          <li>Implement `makeRating` as a branded-type constructor that validates the integer range [1, 10].</li>
+          <li>Implement `markWatched` returning a typed `Result` — handling the already-watched and invalid-rating error cases via the discriminated `WatchlistError` union.</li>
+          <li>Implement `aggregateStats` in a single pass over the watchlist, correctly narrowing `WatchStatus` to accumulate rating totals, runtime, and the top-rated entry.</li>
+          <li>Implement `getRecommendationTags` to derive the correct `RecommendationTag[]` from a narrowed `WatchlistEntry &amp; Watched` intersection.</li>
+        </ul>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="code-block-title">challenge.ts</span>
+        </div>
+        <pre><code class="language-typescript">// Core types at a glance
+
+type Rating = number &amp; { readonly __brand: &quot;Rating&quot; };
+
+type Genre = &quot;action&quot; | &quot;comedy&quot; | &quot;drama&quot; | &quot;horror&quot;
+           | &quot;sci-fi&quot; | &quot;documentary&quot; | &quot;animation&quot; | &quot;thriller&quot;;
+
+type Film = {
+  readonly id: string;
+  readonly title: string;
+  readonly year: number;
+  readonly genres: readonly [Genre, ...Genre[]]; // at least one
+  readonly runtimeMinutes: number;
+};
+
+type WatchStatus =
+  | { readonly status: &quot;unwatched&quot; }
+  | { readonly status: &quot;watched&quot;; readonly rating: Rating; readonly watchedAt: Date };
+
+type WatchlistEntry = Film &amp; WatchStatus;
+
+type Result&lt;T, E&gt; =
+  | { readonly ok: true;  readonly value: T }
+  | { readonly ok: false; readonly error: E };
+
+// Main functions to implement:
+declare function addToWatchlist(film: Film): WatchlistEntry;
+declare function markWatched(
+  entry: WatchlistEntry, rawRating: number, watchedAt: Date
+): Result&lt;WatchlistEntry, WatchlistError&gt;;
+declare function aggregateStats(watchlist: readonly WatchlistEntry[]): WatchlistStats;
+declare function getRecommendationTags(entry: WatchlistEntry &amp; Watched): RecommendationTag[];</code></pre>
+      </div>
+      <details class="challenge-hints-details">
+        <summary>Hints (click to reveal)</summary>
+      <div class="challenge-hints">
+        <h3>Hints</h3>
+        <ul>
+          <li>A discriminated union on `status` lets the compiler know which fields are available — use `if (entry.status === 'watched')` to unlock `rating` and `watchedAt` without casting.</li>
+          <li>For `aggregateStats`, track a running `ratingSum`, `watchedCount`, `watchedRuntime`, and `topEntry` variable inside one `for...of` loop — only update them inside the `'watched'` branch.</li>
+          <li>`RecommendationTag` values are not mutually exclusive — build an array by pushing each tag whose condition is true, and check `must-watch` before (or in addition to) `highly-rated` since both can apply.</li>
+        </ul>
+      </div>
+      </details>
+      <div class="challenge-docs">
+        <h3>Useful resources</h3>
+        <ul>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript – Narrowing (discriminated unions)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript – Utility Types (Readonly, Pick, Omit…)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/objects.html#intersection-types" target="_blank" rel="noopener noreferrer">TypeScript – Intersection Types</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/types-from-types.html" target="_blank" rel="noopener noreferrer">TypeScript – Template Literal &amp; Branded Types (handbook)</a></li>
+        </ul>
+      </div>
+      <div class="cta-row">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-10" target="_blank" rel="noopener noreferrer">
+          <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
+        </a>
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-10" target="_blank" rel="noopener noreferrer">
+          <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
+        </a>
+      </div>
+      <div class="clone-section">
+        <h3>Or clone locally</h3>
+        <div class="clone-box">
+          <code id="clone-cmd">git clone -b challenge/2026-12-10 https://github.com/niltonheck/typedrop.git</code>
+          <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="../../index.html">&larr; Today's challenge</a>
+        &middot;
+        <a href="../../archive.html">Archive</a>
+      </p>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-typescript.min.js"></script>
+  <script data-goatcounter="https://niltonheck.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
