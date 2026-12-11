@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeDrop — Typed Feature Flag Engine: Targeting Rules, Rollout Segments &amp; Audit Log</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-400-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-700-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1/themes/prism-tomorrow.min.css">
+  <link rel="icon" href="../../misc/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1><a href="../../index.html" style="color: inherit; text-decoration: none;">TypeDrop</a></h1>
+      <p class="tagline">2026-12-11 Challenge</p>
+    </header>
+
+    <section class="challenge-card">
+      <div class="challenge-header">
+        <span class="challenge-date">2026-12-11</span>
+        <span class="badge hard">Hard</span>
+      </div>
+      <h2>Typed Feature Flag Engine: Targeting Rules, Rollout Segments &amp; Audit Log</h2>
+      <p>You're building the evaluation core for a feature-flag platform (think LaunchDarkly lite). Product teams define flags with typed targeting rules — matching users by attributes, bucketing them into percentage rollouts, and overriding specific IDs — while the engine emits a fully-typed audit log entry for every evaluation so compliance teams can replay decisions.</p>
+      <div class="challenge-goals">
+        <h3>Goals</h3>
+        <ul>
+          <li>Implement brand constructors (`toFlagKey`, `toUserId`, `toPercentage`) with runtime validation and correct branded return types.</li>
+          <li>Build `matchRule` as an exhaustively-typed discriminated-union switch over all four `TargetingRule` variants, using `bucket()` for percentage rollouts.</li>
+          <li>Replace `unknown` in `EvaluationMap&lt;K&gt;` with a mapped type and implement `evaluateAll&lt;K extends FlagKey&gt;` so the return type is structurally `{ [P in K]: boolean }` without any type assertions.</li>
+          <li>Implement `aggregateStats` in a single pass over the audit log, producing per-flag `FlagStats` with correct `trueRate` rounding and a `reasonCounts` record that always contains all three `EvaluationReason[&quot;kind&quot;]` keys.</li>
+        </ul>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="code-block-title">challenge.ts</span>
+        </div>
+        <pre><code class="language-typescript">// Key types and main function signatures
+
+export type FlagKey    = string &amp; { readonly __brand: &quot;FlagKey&quot; };
+export type UserId     = string &amp; { readonly __brand: &quot;UserId&quot; };
+export type Percentage = number &amp; { readonly __brand: &quot;Percentage&quot; };
+
+export type TargetingRule =
+  | { kind: &quot;attribute_match&quot;;    attribute: string; values: ReadonlyArray&lt;string | number&gt; }
+  | { kind: &quot;user_id_override&quot;;   userIds: ReadonlyArray&lt;UserId&gt; }
+  | { kind: &quot;percentage_rollout&quot;; threshold: Percentage }
+  | { kind: &quot;default&quot;;            serve: boolean };
+
+export type EvaluationReason =
+  | { kind: &quot;flag_disabled&quot; }
+  | { kind: &quot;rule_match&quot;; ruleIndex: number; ruleKind: TargetingRule[&quot;kind&quot;] }
+  | { kind: &quot;no_match&quot; };
+
+// Mapped type — replace `unknown` so EvaluationMap&lt;&quot;a&quot;|&quot;b&quot;&gt; = { a: boolean; b: boolean }
+export type EvaluationMap&lt;K extends string&gt; = { [P in K]: unknown };
+
+// Core evaluation
+export function evaluateFlag(flag: FeatureFlag, user: UserContext): EvaluationResult { ... }
+
+// Generic bulk evaluation — return type must be EvaluationMap&lt;K&gt;, no assertions
+export function evaluateAll&lt;K extends FlagKey&gt;(
+  keys: ReadonlyArray&lt;K&gt;,
+  user: UserContext,
+  registry: FlagRegistry,
+  log: AuditLog
+): EvaluationMap&lt;K&gt; { ... }
+
+// Single-pass audit analytics
+export function aggregateStats(log: AuditLog): ReadonlyArray&lt;FlagStats&gt; { ... }</code></pre>
+      </div>
+      <details class="challenge-hints-details">
+        <summary>Hints (click to reveal)</summary>
+      <div class="challenge-hints">
+        <h3>Hints</h3>
+        <ul>
+          <li>For `EvaluationMap`, a mapped type `{ [P in K]: boolean }` lets TypeScript track each individual key — the compiler will reject any `as` cast shortcut in `evaluateAll`.</li>
+          <li>In `matchRule`, add a final `const _exhaustive: never = rule` branch after your switch — the compiler will error if you forget a `TargetingRule` variant.</li>
+          <li>For `aggregateStats`, accumulate per-flag data in a `Map&lt;FlagKey, MutableStats&gt;` during the single pass, then convert to the readonly `FlagStats` shape at the end — `EvaluationReason[&quot;kind&quot;]` gives you the exact union of valid keys for `reasonCounts`.</li>
+        </ul>
+      </div>
+      </details>
+      <div class="challenge-docs">
+        <h3>Useful resources</h3>
+        <ul>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/mapped-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Mapped Types</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Narrowing (Discriminated Unions &amp; Exhaustiveness)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Generics</a></li>
+          <li><a href="https://basarat.gitbook.io/typescript/main-1/nominaltyping" target="_blank" rel="noopener noreferrer">TypeScript Deep Dive — Branded Types</a></li>
+        </ul>
+      </div>
+      <div class="cta-row">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-11" target="_blank" rel="noopener noreferrer">
+          <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
+        </a>
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-11" target="_blank" rel="noopener noreferrer">
+          <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
+        </a>
+      </div>
+      <div class="clone-section">
+        <h3>Or clone locally</h3>
+        <div class="clone-box">
+          <code id="clone-cmd">git clone -b challenge/2026-12-11 https://github.com/niltonheck/typedrop.git</code>
+          <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="../../index.html">&larr; Today's challenge</a>
+        &middot;
+        <a href="../../archive.html">Archive</a>
+      </p>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-typescript.min.js"></script>
+  <script data-goatcounter="https://niltonheck.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

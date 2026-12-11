@@ -10347,5 +10347,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html"
       }
     ]
+  },
+  {
+    "date": "2026-12-11",
+    "name": "Typed Feature Flag Engine: Targeting Rules, Rollout Segments & Audit Log",
+    "difficulty": "Hard",
+    "description": "You're building the evaluation core for a feature-flag platform (think LaunchDarkly lite). Product teams define flags with typed targeting rules — matching users by attributes, bucketing them into percentage rollouts, and overriding specific IDs — while the engine emits a fully-typed audit log entry for every evaluation so compliance teams can replay decisions.",
+    "snippet": "// Key types and main function signatures\n\nexport type FlagKey    = string & { readonly __brand: \"FlagKey\" };\nexport type UserId     = string & { readonly __brand: \"UserId\" };\nexport type Percentage = number & { readonly __brand: \"Percentage\" };\n\nexport type TargetingRule =\n  | { kind: \"attribute_match\";    attribute: string; values: ReadonlyArray<string | number> }\n  | { kind: \"user_id_override\";   userIds: ReadonlyArray<UserId> }\n  | { kind: \"percentage_rollout\"; threshold: Percentage }\n  | { kind: \"default\";            serve: boolean };\n\nexport type EvaluationReason =\n  | { kind: \"flag_disabled\" }\n  | { kind: \"rule_match\"; ruleIndex: number; ruleKind: TargetingRule[\"kind\"] }\n  | { kind: \"no_match\" };\n\n// Mapped type — replace `unknown` so EvaluationMap<\"a\"|\"b\"> = { a: boolean; b: boolean }\nexport type EvaluationMap<K extends string> = { [P in K]: unknown };\n\n// Core evaluation\nexport function evaluateFlag(flag: FeatureFlag, user: UserContext): EvaluationResult { ... }\n\n// Generic bulk evaluation — return type must be EvaluationMap<K>, no assertions\nexport function evaluateAll<K extends FlagKey>(\n  keys: ReadonlyArray<K>,\n  user: UserContext,\n  registry: FlagRegistry,\n  log: AuditLog\n): EvaluationMap<K> { ... }\n\n// Single-pass audit analytics\nexport function aggregateStats(log: AuditLog): ReadonlyArray<FlagStats> { ... }",
+    "goals": [
+      "Implement brand constructors (`toFlagKey`, `toUserId`, `toPercentage`) with runtime validation and correct branded return types.",
+      "Build `matchRule` as an exhaustively-typed discriminated-union switch over all four `TargetingRule` variants, using `bucket()` for percentage rollouts.",
+      "Replace `unknown` in `EvaluationMap<K>` with a mapped type and implement `evaluateAll<K extends FlagKey>` so the return type is structurally `{ [P in K]: boolean }` without any type assertions.",
+      "Implement `aggregateStats` in a single pass over the audit log, producing per-flag `FlagStats` with correct `trueRate` rounding and a `reasonCounts` record that always contains all three `EvaluationReason[\"kind\"]` keys."
+    ],
+    "hints": [
+      "For `EvaluationMap`, a mapped type `{ [P in K]: boolean }` lets TypeScript track each individual key — the compiler will reject any `as` cast shortcut in `evaluateAll`.",
+      "In `matchRule`, add a final `const _exhaustive: never = rule` branch after your switch — the compiler will error if you forget a `TargetingRule` variant.",
+      "For `aggregateStats`, accumulate per-flag data in a `Map<FlagKey, MutableStats>` during the single pass, then convert to the readonly `FlagStats` shape at the end — `EvaluationReason[\"kind\"]` gives you the exact union of valid keys for `reasonCounts`."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Narrowing (Discriminated Unions & Exhaustiveness)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Generics",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+      },
+      {
+        "title": "TypeScript Deep Dive — Branded Types",
+        "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
+      }
+    ]
   }
 ]
