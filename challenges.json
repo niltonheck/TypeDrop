@@ -10383,5 +10383,41 @@
         "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
       }
     ]
+  },
+  {
+    "date": "2026-12-12",
+    "name": "Typed Recipe Box: Ingredient Scaling, Dietary Tags & Shopping List",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a recipe management app. Cooks store typed recipes with ingredients and dietary tags, scale servings up or down, and generate a consolidated shopping list — the compiler must enforce every ingredient unit, dietary tag variant, and scaled quantity.",
+    "snippet": "// Key types & main function signatures\n\nexport type Unit = \"g\" | \"kg\" | \"ml\" | \"l\" | \"tsp\" | \"tbsp\" | \"cup\" | \"piece\";\nexport type DietaryTag = \"vegan\" | \"vegetarian\" | \"gluten-free\" | \"dairy-free\" | \"nut-free\";\n\nexport interface Ingredient {\n  name: string;\n  amount: number;\n  unit: Unit;\n}\n\nexport interface Recipe {\n  id: string;\n  title: string;\n  servings: number;\n  ingredients: Ingredient[];\n  tags: DietaryTag[];\n}\n\nexport interface ScaledIngredient extends Ingredient {\n  scaledAmount: number;\n}\n\n// Scale a recipe to a new serving count\nexport function scaleRecipe(recipe: Recipe, targetServings: number): ScaledIngredient[];\n\n// Keep only recipes that match ALL provided dietary tags\nexport function filterByDiet(recipes: Recipe[], filterTags: DietaryTag[]): Recipe[];\n\n// Merge scaled ingredients from many recipes into one sorted shopping list\nexport function buildShoppingList(\n  requests: Array<{ recipe: Recipe; targetServings: number }>\n): ShoppingListEntry[];",
+    "goals": [
+      "Define Unit and DietaryTag as strict string-literal union types, then model Ingredient, Recipe, ScaledIngredient, and ShoppingListEntry interfaces with no any.",
+      "Implement scaleRecipe to proportionally adjust every ingredient amount and throw a typed error for invalid serving counts.",
+      "Implement filterByDiet to return recipes matching ALL supplied tags, and commonDietaryTags to find tags shared across every recipe.",
+      "Implement buildShoppingList to scale each recipe, merge same-name-and-unit entries by summing amounts, deduplicate recipe IDs, and return entries sorted alphabetically by name."
+    ],
+    "hints": [
+      "Use a composite string key like `${name}|${unit}` with a Map<string, ShoppingListEntry> to merge shopping list entries efficiently.",
+      "Array.prototype.every is your friend for both filterByDiet (recipe must have every tag) and commonDietaryTags (tag must appear in every recipe).",
+      "ScaledIngredient should use `extends Ingredient` so TypeScript guarantees all original fields are present — no need to repeat them."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript – Union Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types"
+      },
+      {
+        "title": "TypeScript – Interfaces & extends",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html#extending-types"
+      },
+      {
+        "title": "MDN – Array.prototype.every()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/every"
+      },
+      {
+        "title": "MDN – Map",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+      }
+    ]
   }
 ]
