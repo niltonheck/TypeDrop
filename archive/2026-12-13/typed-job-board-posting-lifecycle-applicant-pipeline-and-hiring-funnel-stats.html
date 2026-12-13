@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeDrop — Typed Job Board: Posting Lifecycle, Applicant Pipeline &amp; Hiring Funnel Stats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-400-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-700-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1/themes/prism-tomorrow.min.css">
+  <link rel="icon" href="../../misc/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1><a href="../../index.html" style="color: inherit; text-decoration: none;">TypeDrop</a></h1>
+      <p class="tagline">2026-12-13 Challenge</p>
+    </header>
+
+    <section class="challenge-card">
+      <div class="challenge-header">
+        <span class="challenge-date">2026-12-13</span>
+        <span class="badge medium">Medium</span>
+      </div>
+      <h2>Typed Job Board: Posting Lifecycle, Applicant Pipeline &amp; Hiring Funnel Stats</h2>
+      <p>You're building the core logic for a job-board platform. Recruiters publish typed job postings, candidates apply and move through a multi-stage hiring pipeline, and the platform surfaces funnel statistics per posting — the compiler must enforce every posting state, pipeline stage transition, applicant shape, and stat entry.</p>
+      <div class="challenge-goals">
+        <h3>Goals</h3>
+        <ul>
+          <li>Define PostingStatus and PipelineStage as string-literal unions, then express NextPostingStatus and NextPipelineStage as conditional types that encode every legal forward transition.</li>
+          <li>Model Applicant as a discriminated union where the 'rejected' branch carries a required rejectionReason field and all other branches do not.</li>
+          <li>Implement transitionPosting and advanceApplicant so their return types are narrowed to the precise next-stage type — not just the base union — using the conditional type definitions.</li>
+          <li>Implement buildFunnelStats to count applicants per stage in a single pass, populate every PipelineStage key in StageCounts (defaulting to 0), and compute a correctly rounded conversionRate.</li>
+        </ul>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="code-block-title">challenge.ts</span>
+        </div>
+        <pre><code class="language-typescript">
+// Core types you must define and wire together:
+
+type PostingStatus = &quot;draft&quot; | &quot;open&quot; | &quot;closed&quot; | &quot;archived&quot;;
+
+// Maps each status to the one that legally follows it
+type NextPostingStatus&lt;S extends PostingStatus&gt; = /* your conditional type */;
+
+type PipelineStage = &quot;applied&quot; | &quot;screening&quot; | &quot;interview&quot; | &quot;offer&quot; | &quot;hired&quot; | &quot;rejected&quot;;
+
+// Discriminated union: rejected applicants carry an extra field
+type Applicant =
+  | (ApplicantBase &amp; { stage: Exclude&lt;PipelineStage, &quot;rejected&quot;&gt; })
+  | (ApplicantBase &amp; { stage: &quot;rejected&quot;; rejectionReason: string });
+
+// Main functions you must implement:
+function transitionPosting&lt;S extends PostingStatus&gt;(
+  posting: JobPosting &amp; { status: S }
+): NextPostingStatus&lt;S&gt; extends never
+  ? never
+  : JobPosting &amp; { status: NextPostingStatus&lt;S&gt; };
+
+function advanceApplicant&lt;S extends Exclude&lt;PipelineStage, &quot;hired&quot; | &quot;rejected&quot;&gt;&gt;(
+  applicant: Applicant &amp; { stage: S }
+): Applicant &amp; { stage: NextPipelineStage&lt;S&gt; };
+
+function buildFunnelStats(postingId: string, applicants: Applicant[]): FunnelStats;
+</code></pre>
+      </div>
+      <details class="challenge-hints-details">
+        <summary>Hints (click to reveal)</summary>
+      <div class="challenge-hints">
+        <h3>Hints</h3>
+        <ul>
+          <li>For NextPostingStatus and NextPipelineStage, write a conditional type chain: S extends 'draft' ? 'open' : S extends 'open' ? ... — the compiler will resolve the return type at the call site.</li>
+          <li>To build StageCounts with zero-defaults, start from an object literal that lists every PipelineStage key set to 0 (you can assert it satisfies Record&lt;PipelineStage, number&gt;) then increment in a loop.</li>
+          <li>In advanceApplicant's implementation, a const lookup object (e.g., const next = { applied: 'screening', screening: 'interview', ... } satisfies ...) lets you index by S and return the right value without type assertions.</li>
+        </ul>
+      </div>
+      </details>
+      <div class="challenge-docs">
+        <h3>Useful resources</h3>
+        <ul>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Conditional Types</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Discriminated Unions</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Utility Types (Record, Exclude, Extract)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator" target="_blank" rel="noopener noreferrer">TypeScript 5.x – satisfies operator</a></li>
+        </ul>
+      </div>
+      <div class="cta-row">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-13" target="_blank" rel="noopener noreferrer">
+          <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
+        </a>
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-13" target="_blank" rel="noopener noreferrer">
+          <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
+        </a>
+      </div>
+      <div class="clone-section">
+        <h3>Or clone locally</h3>
+        <div class="clone-box">
+          <code id="clone-cmd">git clone -b challenge/2026-12-13 https://github.com/niltonheck/typedrop.git</code>
+          <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="../../index.html">&larr; Today's challenge</a>
+        &middot;
+        <a href="../../archive.html">Archive</a>
+      </p>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-typescript.min.js"></script>
+  <script data-goatcounter="https://niltonheck.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

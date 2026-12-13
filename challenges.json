@@ -10419,5 +10419,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
       }
     ]
+  },
+  {
+    "date": "2026-12-13",
+    "name": "Typed Job Board: Posting Lifecycle, Applicant Pipeline & Hiring Funnel Stats",
+    "difficulty": "Medium",
+    "description": "You're building the core logic for a job-board platform. Recruiters publish typed job postings, candidates apply and move through a multi-stage hiring pipeline, and the platform surfaces funnel statistics per posting — the compiler must enforce every posting state, pipeline stage transition, applicant shape, and stat entry.",
+    "snippet": "\n// Core types you must define and wire together:\n\ntype PostingStatus = \"draft\" | \"open\" | \"closed\" | \"archived\";\n\n// Maps each status to the one that legally follows it\ntype NextPostingStatus<S extends PostingStatus> = /* your conditional type */;\n\ntype PipelineStage = \"applied\" | \"screening\" | \"interview\" | \"offer\" | \"hired\" | \"rejected\";\n\n// Discriminated union: rejected applicants carry an extra field\ntype Applicant =\n  | (ApplicantBase & { stage: Exclude<PipelineStage, \"rejected\"> })\n  | (ApplicantBase & { stage: \"rejected\"; rejectionReason: string });\n\n// Main functions you must implement:\nfunction transitionPosting<S extends PostingStatus>(\n  posting: JobPosting & { status: S }\n): NextPostingStatus<S> extends never\n  ? never\n  : JobPosting & { status: NextPostingStatus<S> };\n\nfunction advanceApplicant<S extends Exclude<PipelineStage, \"hired\" | \"rejected\">>(\n  applicant: Applicant & { stage: S }\n): Applicant & { stage: NextPipelineStage<S> };\n\nfunction buildFunnelStats(postingId: string, applicants: Applicant[]): FunnelStats;\n",
+    "goals": [
+      "Define PostingStatus and PipelineStage as string-literal unions, then express NextPostingStatus and NextPipelineStage as conditional types that encode every legal forward transition.",
+      "Model Applicant as a discriminated union where the 'rejected' branch carries a required rejectionReason field and all other branches do not.",
+      "Implement transitionPosting and advanceApplicant so their return types are narrowed to the precise next-stage type — not just the base union — using the conditional type definitions.",
+      "Implement buildFunnelStats to count applicants per stage in a single pass, populate every PipelineStage key in StageCounts (defaulting to 0), and compute a correctly rounded conversionRate."
+    ],
+    "hints": [
+      "For NextPostingStatus and NextPipelineStage, write a conditional type chain: S extends 'draft' ? 'open' : S extends 'open' ? ... — the compiler will resolve the return type at the call site.",
+      "To build StageCounts with zero-defaults, start from an object literal that lists every PipelineStage key set to 0 (you can assert it satisfies Record<PipelineStage, number>) then increment in a loop.",
+      "In advanceApplicant's implementation, a const lookup object (e.g., const next = { applied: 'screening', screening: 'interview', ... } satisfies ...) lets you index by S and return the right value without type assertions."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook – Conditional Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+      },
+      {
+        "title": "TypeScript Handbook – Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook – Utility Types (Record, Exclude, Extract)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "TypeScript 5.x – satisfies operator",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
+      }
+    ]
   }
 ]
