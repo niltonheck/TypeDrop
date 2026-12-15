@@ -10455,5 +10455,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
       }
     ]
+  },
+  {
+    "date": "2026-12-15",
+    "name": "Typed Expense Tracker: Categorization, Budget Caps & Monthly Summary",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a personal finance app. Users log typed expense entries across predefined categories, each category carries a monthly budget cap, and the app surfaces a per-category summary — the compiler must enforce every expense shape, category variant, currency amount brand, and summary field.",
+    "snippet": "// Key types\ntype USD = number & { readonly __brand: \"USD\" };\n\ntype ExpenseCategory =\n  | \"food\" | \"transport\" | \"housing\"\n  | \"entertainment\" | \"health\" | \"other\";\n\ninterface Expense {\n  id: string;\n  description: string;\n  amount: USD;\n  category: ExpenseCategory;\n  date: string; // \"YYYY-MM-DD\"\n}\n\ntype BudgetCap = Record<ExpenseCategory, USD>;\n\ninterface CategorySummary {\n  category: ExpenseCategory;\n  totalSpent: USD;\n  budgetCap: USD;\n  remaining: USD;\n  isOverBudget: boolean;\n  expenseCount: number;\n}\n\n// Main functions to implement\ndeclare function toUSD(value: number): USD;\ndeclare function addExpense(expenses: Expense[], entry: Expense): Expense[];\ndeclare function filterByMonth(expenses: Expense[], yearMonth: string): Expense[];\ndeclare function summariseByCategory(expenses: Expense[], caps: BudgetCap): CategorySummary[];\ndeclare function topOverBudgetCategory(summaries: CategorySummary[]): CategorySummary | null;",
+    "goals": [
+      "Define the `USD` branded type, `ExpenseCategory` union, `Expense` interface, `BudgetCap` Record, and `CategorySummary` interface so the file compiles under strict mode.",
+      "Implement `addExpense` and `filterByMonth` as pure functions — no mutation, no side effects.",
+      "Implement `summariseByCategory` so it returns all 6 categories (zero-expense ones included), with correct totals and budget math, sorted alphabetically.",
+      "Implement `topOverBudgetCategory` to return the single most-overspent category summary, or null when every category is within budget."
+    ],
+    "hints": [
+      "A branded type is just an intersection: `type USD = number & { readonly __brand: 'USD' }` — your `toUSD` helper is the only place you need a cast.",
+      "`Record<ExpenseCategory, USD>` forces you to supply a value for every category key — the compiler will error if any are missing.",
+      "For `summariseByCategory`, start by building a `Map<ExpenseCategory, Expense[]>` via a single `reduce`, then iterate over a hard-coded array of all 6 categories to guarantee every one appears in the output."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook – Branded / Nominal Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates"
+      },
+      {
+        "title": "TypeScript Handbook – Record<Keys, Type> Utility",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html#recordkeys-type"
+      },
+      {
+        "title": "TypeScript Handbook – Union Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types"
+      },
+      {
+        "title": "MDN – Array.prototype.reduce()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      }
+    ]
   }
 ]
