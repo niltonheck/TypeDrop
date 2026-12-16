@@ -10491,5 +10491,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
       }
     ]
+  },
+  {
+    "date": "2026-12-16",
+    "name": "Typed Distributed Task Queue: Priority Scheduling, Worker Pooling & Dead-Letter Handling",
+    "difficulty": "Hard",
+    "description": "You're building the scheduling core for a distributed task-queue service (think BullMQ or Celery lite). Engineers enqueue typed tasks with priority levels and retry policies, a bounded worker pool claims and executes them with concurrency limits, and any task that exhausts its retries is routed to a typed dead-letter queue — the compiler must enforce every task shape, worker state transition, execution result, and dead-letter entry.",
+    "snippet": "// Key types and main function signatures\n\ntype Priority = \"critical\" | \"high\" | \"normal\" | \"low\";\n\ntype TaskPayload =\n  | { kind: \"email\";   to: string; subject: string; body: string }\n  | { kind: \"resize\";  imageUrl: string; width: number; height: number }\n  | { kind: \"report\";  reportId: string; format: \"pdf\" | \"csv\" | \"xlsx\" }\n  | { kind: \"webhook\"; url: string; method: \"GET\" | \"POST\"; headers: Record<string, string> };\n\ntype ExecutionResult =\n  | { outcome: \"success\"; durationMs: Milliseconds }\n  | { outcome: \"failure\"; durationMs: Milliseconds; errorMessage: string };\n\n// --- The six functions you must implement ---\n\nfunction enqueueTask(queue: TaskQueue, payload: TaskPayload,\n  priority: Priority, retryPolicy: RetryPolicy): Task\n\nfunction claimNextTask(queue: TaskQueue): { task: Task; worker: Worker } | null\n\nfunction settleTask(queue: TaskQueue, taskId: TaskId,\n  workerId: WorkerId, result: ExecutionResult): Task\n\nfunction requeueEligibleTasks(queue: TaskQueue): number\n\nfunction getQueueSnapshot(queue: TaskQueue): QueueSnapshot\n\nfunction getTasksOfKind<K extends TaskPayload[\"kind\"]>(queue: TaskQueue, kind: K):\n  Array<Omit<Task, \"payload\"> & { payload: Extract<TaskPayload, { kind: K }> }>\n",
+    "goals": [
+      "Implement `enqueueTask` to insert a fully-typed Task with branded IDs, correct initial status, and zero attempts.",
+      "Implement `claimNextTask` to select the highest-priority FIFO queued task and transition both task and worker through their respective state machines.",
+      "Implement `settleTask` to handle success/failure outcomes, enforce retry exhaustion logic, and push dead-letter entries with the full typed shape.",
+      "Implement `getTasksOfKind` using a generic `K` constrained to `TaskPayload[\"kind\"]` so the returned array's payload is narrowed to the exact variant — without any type assertions."
+    ],
+    "hints": [
+      "For `claimNextTask`, map each Priority to a numeric rank (e.g. critical=0) and sort the queued tasks array before picking index 0.",
+      "In `getTasksOfKind`, the return type `Array<Omit<Task, 'payload'> & { payload: Extract<TaskPayload, { kind: K }> }>` is already written for you — use a type predicate or a filter+map that lets the compiler verify the narrowing without `as`.",
+      "For `workerUtilisation` in `getQueueSnapshot`, filter workers by `status !== 'offline'` first, then divide busy count by `Math.max(1, nonOffline.length)` and round with `Math.round(ratio * 10000) / 10000`."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript — Branded / Opaque Types (unique symbol pattern)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html"
+      },
+      {
+        "title": "TypeScript — Conditional Types & Extract utility",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+      },
+      {
+        "title": "TypeScript — Discriminated Unions & Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript — Mapped Types & Utility Types (Omit, Record, Readonly)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      }
+    ]
   }
 ]
