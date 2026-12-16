@@ -42,17 +42,17 @@
     <section class="challenge-card">
       <div class="challenge-header">
         <span class="challenge-date">2026-12-16</span>
-        <span class="badge hard">Hard</span>
+        <span class="badge medium">Medium</span>
       </div>
-      <h2>Typed Distributed Task Queue: Priority Scheduling, Worker Pooling &amp; Dead-Letter Handling</h2>
-      <p>You're building the scheduling core for a distributed task-queue service (think BullMQ or Celery lite). Engineers enqueue typed tasks with priority levels and retry policies, a bounded worker pool claims and executes them with concurrency limits, and any task that exhausts its retries is routed to a typed dead-letter queue — the compiler must enforce every task shape, worker state transition, execution result, and dead-letter entry.</p>
+      <h2>Typed Notification Center: Channel Routing, Preference Guards &amp; Delivery Report</h2>
+      <p>You're building the dispatch core for a multi-channel notification service (think SendGrid + Twilio + push notifications in one). Engineers define typed notification payloads per channel, a preference engine filters them against per-user opt-in settings, and every dispatch attempt produces a typed delivery report — the compiler must enforce every channel variant, payload shape, preference rule, and report entry.</p>
       <div class="challenge-goals">
         <h3>Goals</h3>
         <ul>
-          <li>Implement `enqueueTask` to insert a fully-typed Task with branded IDs, correct initial status, and zero attempts.</li>
-          <li>Implement `claimNextTask` to select the highest-priority FIFO queued task and transition both task and worker through their respective state machines.</li>
-          <li>Implement `settleTask` to handle success/failure outcomes, enforce retry exhaustion logic, and push dead-letter entries with the full typed shape.</li>
-          <li>Implement `getTasksOfKind` using a generic `K` constrained to `TaskPayload[&quot;kind&quot;]` so the returned array's payload is narrowed to the exact variant — without any type assertions.</li>
+          <li>Define a three-variant discriminated union `Notification` with branded `id`/`userId` fields and channel-specific payload shapes.</li>
+          <li>Build `UserPreferences` and `ChannelSender` as mapped types over the `Channel` union so the compiler enforces completeness when channels are added.</li>
+          <li>Implement `buildNotification` with overloads or a conditional return type so the caller receives the narrowed variant without any type assertions.</li>
+          <li>Implement `batchDispatch` using `Promise.allSettled` to concurrently dispatch allowed notifications and return a fully-typed `DeliveryReport` array — with suppressed entries for preference-blocked channels — in original order.</li>
         </ul>
       </div>
       <div class="code-block">
@@ -62,36 +62,37 @@
           <span class="dot green"></span>
           <span class="code-block-title">challenge.ts</span>
         </div>
-        <pre><code class="language-typescript">// Key types and main function signatures
+        <pre><code class="language-typescript">// Key types &amp; main function signatures
 
-type Priority = &quot;critical&quot; | &quot;high&quot; | &quot;normal&quot; | &quot;low&quot;;
+type Channel = &quot;email&quot; | &quot;sms&quot; | &quot;push&quot;;
 
-type TaskPayload =
-  | { kind: &quot;email&quot;;   to: string; subject: string; body: string }
-  | { kind: &quot;resize&quot;;  imageUrl: string; width: number; height: number }
-  | { kind: &quot;report&quot;;  reportId: string; format: &quot;pdf&quot; | &quot;csv&quot; | &quot;xlsx&quot; }
-  | { kind: &quot;webhook&quot;; url: string; method: &quot;GET&quot; | &quot;POST&quot;; headers: Record&lt;string, string&gt; };
+type EmailNotification = { channel: &quot;email&quot;; id: NotificationId; userId: UserId;
+  subject: string; body: string; toAddress: string; };
+type SmsNotification  = { channel: &quot;sms&quot;;   id: NotificationId; userId: UserId;
+  body: string; toPhone: string; };
+type PushNotification = { channel: &quot;push&quot;;  id: NotificationId; userId: UserId;
+  title: string; body: string; deviceToken: string; badge?: number; };
 
-type ExecutionResult =
-  | { outcome: &quot;success&quot;; durationMs: Milliseconds }
-  | { outcome: &quot;failure&quot;; durationMs: Milliseconds; errorMessage: string };
+type Notification = EmailNotification | SmsNotification | PushNotification;
 
-// --- The six functions you must implement ---
+// Mapped over Channel — adding a 4th channel breaks UserPreferences automatically
+type UserPreferences = { [C in Channel]: { enabled: boolean; quietHoursUTC?: [number, number] } };
 
-function enqueueTask(queue: TaskQueue, payload: TaskPayload,
-  priority: Priority, retryPolicy: RetryPolicy): Task
+// Relate each key to the correct Notification variant
+type ChannelSender = { [C in Channel]: (n: Extract&lt;Notification, { channel: C }&gt;) =&gt; Promise&lt;void&gt; };
 
-function claimNextTask(queue: TaskQueue): { task: Task; worker: Worker } | null
+type DeliveryStatus =
+  | { status: &quot;sent&quot;;       sentAt: string }
+  | { status: &quot;failed&quot;;     reason: string; retryable: boolean }
+  | { status: &quot;suppressed&quot;; reason: string };
 
-function settleTask(queue: TaskQueue, taskId: TaskId,
-  workerId: WorkerId, result: ExecutionResult): Task
+type DeliveryReport&lt;N extends Notification&gt; = { notification: N } &amp; DeliveryStatus;
 
-function requeueEligibleTasks(queue: TaskQueue): number
-
-function getQueueSnapshot(queue: TaskQueue): QueueSnapshot
-
-function getTasksOfKind&lt;K extends TaskPayload[&quot;kind&quot;]&gt;(queue: TaskQueue, kind: K):
-  Array&lt;Omit&lt;Task, &quot;payload&quot;&gt; &amp; { payload: Extract&lt;TaskPayload, { kind: K }&gt; }&gt;
+// Factory — return type narrows to the matching variant
+declare function buildNotification&lt;C extends Channel&gt;(
+  channel: C,
+  payload: Omit&lt;Extract&lt;Notification, { channel: C }&gt;, &quot;id&quot; | &quot;channel&quot;&gt;
+): Extract&lt;Notification, { channel: C }&gt;;
 </code></pre>
       </div>
       <details class="challenge-hints-details">
@@ -99,19 +100,19 @@ function getTasksOfKind&lt;K extends TaskPayload[&quot;kind&quot;]&gt;(queue: Ta
       <div class="challenge-hints">
         <h3>Hints</h3>
         <ul>
-          <li>For `claimNextTask`, map each Priority to a numeric rank (e.g. critical=0) and sort the queued tasks array before picking index 0.</li>
-          <li>In `getTasksOfKind`, the return type `Array&lt;Omit&lt;Task, 'payload'&gt; &amp; { payload: Extract&lt;TaskPayload, { kind: K }&gt; }&gt;` is already written for you — use a type predicate or a filter+map that lets the compiler verify the narrowing without `as`.</li>
-          <li>For `workerUtilisation` in `getQueueSnapshot`, filter workers by `status !== 'offline'` first, then divide busy count by `Math.max(1, nonOffline.length)` and round with `Math.round(ratio * 10000) / 10000`.</li>
+          <li>For `ChannelSender`, try `{ [C in Channel]: (n: Extract&lt;Notification, { channel: C }&gt;) =&gt; Promise&lt;void&gt; }` — `Extract` does the heavy lifting of matching each key to the right variant.</li>
+          <li>For `buildNotification`, function overloads with one signature per channel give you the narrowest return type; alternatively a single generic signature with `Extract&lt;Notification, { channel: C }&gt;` as the return type works under strict mode.</li>
+          <li>In `batchDispatch`, build the suppressed reports first, then `Promise.allSettled` the rest, then merge back in original index order before returning.</li>
         </ul>
       </div>
       </details>
       <div class="challenge-docs">
         <h3>Useful resources</h3>
         <ul>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html" target="_blank" rel="noopener noreferrer">TypeScript — Branded / Opaque Types (unique symbol pattern)</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html" target="_blank" rel="noopener noreferrer">TypeScript — Conditional Types &amp; Extract utility</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript — Discriminated Unions &amp; Narrowing</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/mapped-types.html" target="_blank" rel="noopener noreferrer">TypeScript — Mapped Types &amp; Utility Types (Omit, Record, Readonly)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TS Handbook – Discriminated Unions</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/mapped-types.html" target="_blank" rel="noopener noreferrer">TS Handbook – Mapped Types</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html" target="_blank" rel="noopener noreferrer">TS Handbook – Conditional Types &amp; infer</a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled" target="_blank" rel="noopener noreferrer">MDN – Promise.allSettled()</a></li>
         </ul>
       </div>
       <div class="cta-row">

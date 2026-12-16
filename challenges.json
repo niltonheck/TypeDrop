@@ -10527,5 +10527,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
       }
     ]
+  },
+  {
+    "date": "2026-12-16",
+    "name": "Typed Notification Center: Channel Routing, Preference Guards & Delivery Report",
+    "difficulty": "Medium",
+    "description": "You're building the dispatch core for a multi-channel notification service (think SendGrid + Twilio + push notifications in one). Engineers define typed notification payloads per channel, a preference engine filters them against per-user opt-in settings, and every dispatch attempt produces a typed delivery report — the compiler must enforce every channel variant, payload shape, preference rule, and report entry.",
+    "snippet": "// Key types & main function signatures\n\ntype Channel = \"email\" | \"sms\" | \"push\";\n\ntype EmailNotification = { channel: \"email\"; id: NotificationId; userId: UserId;\n  subject: string; body: string; toAddress: string; };\ntype SmsNotification  = { channel: \"sms\";   id: NotificationId; userId: UserId;\n  body: string; toPhone: string; };\ntype PushNotification = { channel: \"push\";  id: NotificationId; userId: UserId;\n  title: string; body: string; deviceToken: string; badge?: number; };\n\ntype Notification = EmailNotification | SmsNotification | PushNotification;\n\n// Mapped over Channel — adding a 4th channel breaks UserPreferences automatically\ntype UserPreferences = { [C in Channel]: { enabled: boolean; quietHoursUTC?: [number, number] } };\n\n// Relate each key to the correct Notification variant\ntype ChannelSender = { [C in Channel]: (n: Extract<Notification, { channel: C }>) => Promise<void> };\n\ntype DeliveryStatus =\n  | { status: \"sent\";       sentAt: string }\n  | { status: \"failed\";     reason: string; retryable: boolean }\n  | { status: \"suppressed\"; reason: string };\n\ntype DeliveryReport<N extends Notification> = { notification: N } & DeliveryStatus;\n\n// Factory — return type narrows to the matching variant\ndeclare function buildNotification<C extends Channel>(\n  channel: C,\n  payload: Omit<Extract<Notification, { channel: C }>, \"id\" | \"channel\">\n): Extract<Notification, { channel: C }>;\n",
+    "goals": [
+      "Define a three-variant discriminated union `Notification` with branded `id`/`userId` fields and channel-specific payload shapes.",
+      "Build `UserPreferences` and `ChannelSender` as mapped types over the `Channel` union so the compiler enforces completeness when channels are added.",
+      "Implement `buildNotification` with overloads or a conditional return type so the caller receives the narrowed variant without any type assertions.",
+      "Implement `batchDispatch` using `Promise.allSettled` to concurrently dispatch allowed notifications and return a fully-typed `DeliveryReport` array — with suppressed entries for preference-blocked channels — in original order."
+    ],
+    "hints": [
+      "For `ChannelSender`, try `{ [C in Channel]: (n: Extract<Notification, { channel: C }>) => Promise<void> }` — `Extract` does the heavy lifting of matching each key to the right variant.",
+      "For `buildNotification`, function overloads with one signature per channel give you the narrowest return type; alternatively a single generic signature with `Extract<Notification, { channel: C }>` as the return type works under strict mode.",
+      "In `batchDispatch`, build the suppressed reports first, then `Promise.allSettled` the rest, then merge back in original index order before returning."
+    ],
+    "docs": [
+      {
+        "title": "TS Handbook – Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TS Handbook – Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TS Handbook – Conditional Types & infer",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+      },
+      {
+        "title": "MDN – Promise.allSettled()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled"
+      }
+    ]
   }
 ]

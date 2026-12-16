@@ -33,6 +33,13 @@
         <tbody>
         <tr>
           <td>2026-12-16</td>
+          <td><span class="badge medium">Medium</span></td>
+          <td>Typed Notification Center: Channel Routing, Preference Guards &amp; Delivery Report</td>
+          <td>You're building the dispatch core for a multi-channel notification service (think SendGrid + Twilio + push notifications in one). Engineers define typed notification payloads per channel, a preference engine filters them against per-user opt-in settings, and every dispatch attempt produces a typed delivery report — the compiler must enforce every channel variant, payload shape, preference rule, and report entry.</td>
+          <td><a href="archive/2026-12-16/typed-notification-center-channel-routing-preference-guards-and-delivery-report.html">See</a></td>
+        </tr>
+        <tr>
+          <td>2026-12-16</td>
           <td><span class="badge hard">Hard</span></td>
           <td>Typed Distributed Task Queue: Priority Scheduling, Worker Pooling &amp; Dead-Letter Handling</td>
           <td>You're building the scheduling core for a distributed task-queue service (think BullMQ or Celery lite). Engineers enqueue typed tasks with priority levels and retry policies, a bounded worker pool claims and executes them with concurrency limits, and any task that exhausts its retries is routed to a typed dead-letter queue — the compiler must enforce every task shape, worker state transition, execution result, and dead-letter entry.</td>
