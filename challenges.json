@@ -10563,5 +10563,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled"
       }
     ]
+  },
+  {
+    "date": "2026-12-17",
+    "name": "Typed Book Club: Reading List, Progress Tracking & Member Stats",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a book club app. Members add typed books to a shared reading list, log their personal reading progress, and the app surfaces per-member stats — the compiler must enforce every book status variant, page count brand, progress entry shape, and stat field.",
+    "snippet": "// Key types & main signatures at a glance\n\ndeclare const __pageCount: unique symbol;\nexport type PageCount = number & { readonly [__pageCount]: true };\n\nexport type BookStatus =\n  | { kind: \"want-to-read\" }\n  | { kind: \"in-progress\"; currentPage: PageCount }\n  | { kind: \"finished\";    finishedAt: Date };\n\nexport type Book = {\n  id: string;\n  title: string;\n  author: string;\n  totalPages: PageCount;\n  status: BookStatus;\n};\n\nexport type ProgressEntry = {\n  memberId: string;\n  bookId: string;\n  pagesRead: PageCount;\n  loggedAt: Date;\n};\n\nexport function toPageCount(n: number): PageCount { /* ... */ }\nexport function addBook(list: Book[], book: Book): Book[] { /* ... */ }\nexport function updateStatus(book: Book, status: BookStatus): Book { /* ... */ }\nexport function logProgress(entries: ProgressEntry[], entry: ProgressEntry): ProgressEntry[] { /* ... */ }\nexport function computeStats(memberId: string, books: Book[], entries: ProgressEntry[]): MemberStats { /* ... */ }",
+    "goals": [
+      "Define a `BookStatus` discriminated union with `want-to-read`, `in-progress`, and `finished` variants, each carrying the correct extra fields.",
+      "Implement `toPageCount` with a branded return type that rejects negative numbers and non-integers at runtime.",
+      "Implement `updateStatus` using type narrowing to enforce that the `finished` status is terminal (no going back).",
+      "Implement `computeStats` to correctly aggregate latest progress entries per book, computing total pages read and average completion percentage."
+    ],
+    "hints": [
+      "Use a `kind` string literal field as the discriminant on `BookStatus` — TypeScript will narrow the union automatically in `if`/`switch` blocks.",
+      "To create a branded type, intersect `number` with an object type containing a `unique symbol` key; cast once inside `toPageCount` and the brand propagates everywhere.",
+      "In `computeStats`, group the filtered entries by `bookId` using a `Map<string, ProgressEntry>`, keeping only the entry with the greatest `loggedAt` time per book."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      },
+      {
+        "title": "TypeScript Handbook — Utility Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "MDN — Array.prototype.reduce()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      }
+    ]
   }
 ]
