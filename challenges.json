@@ -10599,5 +10599,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
       }
     ]
+  },
+  {
+    "date": "2026-12-18",
+    "name": "Typed Recipe Box: Ingredient Scaling, Dietary Tagging & Meal Plan Summary",
+    "difficulty": "Medium",
+    "description": "You're building the core logic for a meal-planning app. Cooks author typed recipes with branded quantities, tag them with dietary labels, scale servings up or down at runtime, and the app assembles a weekly meal plan whose summary rolls up total calories, flags any unmet dietary requirements, and surfaces per-day ingredient lists — the compiler must enforce every ingredient shape, dietary tag variant, quantity brand, scaling result, and summary field.",
+    "snippet": "// Key types at a glance\n\ntype Unit = \"g\" | \"ml\" | \"tsp\" | \"tbsp\" | \"whole\";\n\ntype UnitQuantity<U extends Unit> = TODO; // conditional type → branded number\n\ntype Ingredient<U extends Unit> = {\n  name: string;\n  unit: U;\n  amount: UnitQuantity<U>;      // ← enforced by the conditional type\n  caloriesPerUnit: Calories;\n};\n\ntype MealSlot =\n  | { meal: \"breakfast\"; recipe: Recipe }\n  | { meal: \"lunch\";     recipe: Recipe }\n  | { meal: \"dinner\";    recipe: Recipe };\n\ntype WeeklyPlan = Record<DayOfWeek, ReadonlyArray<MealSlot>>;\n\n// Two functions you must implement:\ndeclare function scaleRecipe(recipe: Recipe, targetServings: number): Recipe;\n\ndeclare function summariseWeeklyPlan(\n  plan: WeeklyPlan,\n  requiredTags: ReadonlyArray<DietaryTag>\n): WeeklyPlanSummary;",
+    "goals": [
+      "Define `UnitQuantity<U>` as a conditional type that maps each `Unit` literal to its corresponding branded number type (`Grams`, `Millilitres`, or plain `number` for countable units).",
+      "Implement `scaleRecipe` so it proportionally adjusts every ingredient's `amount` and the recipe's `totalCalories` for the target serving count, returning a new immutable `Recipe`.",
+      "Implement `summariseWeeklyPlan` to produce per-day calorie totals, a deduplicated sorted list of ingredient names, the union of all dietary tags covered, and any required tags not present on every recipe.",
+      "Implement `getIngredientShoppingList` to return a single deduplicated, alphabetically-sorted list of all ingredient names across the entire weekly plan."
+    ],
+    "hints": [
+      "For `UnitQuantity<U>`, write a conditional type that checks `U extends \"g\"` → `Grams`, `U extends \"ml\"` → `Millilitres`, and falls back to `number` for volumetric/countable units.",
+      "In `scaleRecipe`, compute a `scaleFactor = targetServings / recipe.servings` and multiply every `amount` and `totalCalories` by it — cast back to the branded type with the provided helper functions.",
+      "For `unmetRequirements`, collect the set of tags that appear on ALL recipes in the plan (intersection), then filter `requiredTags` for those NOT in that intersection."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Conditional Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Generics",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+      },
+      {
+        "title": "TypeScript Handbook — Template Literal & Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      }
+    ]
   }
 ]
