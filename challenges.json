@@ -10635,5 +10635,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
       }
     ]
+  },
+  {
+    "date": "2026-12-19",
+    "name": "Typed Workout Log: Exercise Sets, Personal Records & Weekly Summary",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a fitness-tracking app. Athletes log typed workout sessions with individual exercise sets, the app detects when a new personal record (PR) is set for any lift, and a weekly summary rolls up total volume and flags every PR achieved — the compiler must enforce every set shape, weight brand, rep count brand, exercise variant, and summary field.",
+    "snippet": "// Key types at a glance\ndeclare const __kg__: unique symbol;\ndeclare const __reps__: unique symbol;\ndeclare const __volume__: unique symbol;\n\nexport type Kg     = number & { readonly [__kg__]: true };\nexport type Reps   = number & { readonly [__reps__]: true };\nexport type Volume = number & { readonly [__volume__]: true };\n\nexport type Exercise =\n  | { kind: \"barbell\";    name: string; barWeight: Kg }\n  | { kind: \"dumbbell\";   name: string; dumbbellWeight: Kg }\n  | { kind: \"bodyweight\"; name: string; assistWeight?: Kg }\n  | { kind: \"machine\";    name: string; stackWeight: Kg };\n\nexport type PRStore = Record<string, { weight: Kg; reps: Reps } | undefined>;\n\n// Functions you must implement:\nexport function toKg(n: number): Kg { ... }\nexport function setVolume(set: WorkoutSet): Volume { ... }\nexport function detectPR(set: WorkoutSet, store: PRStore): PersonalRecord | null { ... }\nexport function buildPRStore(sessions: readonly WorkoutSession[]): PRStore { ... }\nexport function getWeekStart(date: Date): Date { ... }\nexport function summariseWeek(sessions: readonly WorkoutSession[], priorPRStore: PRStore): WeeklySummary { ... }",
+    "goals": [
+      "Implement branded number types (`Kg`, `Reps`, `Volume`) with runtime non-negative guards.",
+      "Implement `detectPR` as a pure function that correctly compares weight-then-reps against a `PRStore`.",
+      "Implement `getWeekStart` to return the Monday 00:00:00 local date for any given date, including Sunday edge cases.",
+      "Implement `summariseWeek` to compute total volume, session count, and new PRs by threading a growing PRStore through every set in chronological order."
+    ],
+    "hints": [
+      "For `getWeekStart`, JavaScript's `Date.getDay()` returns 0 for Sunday — treat Sunday as day 7 when computing the offset back to Monday.",
+      "In `summariseWeek`, maintain a *mutable local copy* of the PRStore as you iterate sets so that a PR set earlier in the week doesn't get counted again for a later identical set.",
+      "`detectPR` should check `set.weight > stored.weight` first, then fall through to the same-weight-more-reps case — returning `null` for all other cases."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript — Branded / Nominal Types pattern",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html"
+      },
+      {
+        "title": "TypeScript — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript — Utility Types (Record, Readonly)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "MDN — Date.prototype.getDay()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getDay"
+      }
+    ]
   }
 ]
