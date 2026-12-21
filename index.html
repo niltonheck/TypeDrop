@@ -41,18 +41,18 @@
     <!-- CHALLENGE_START -->
     <section class="challenge-card">
       <div class="challenge-header">
-        <span class="challenge-date">2026-12-19</span>
-        <span class="badge easy">Easy</span>
+        <span class="challenge-date">2026-12-21</span>
+        <span class="badge medium">Medium</span>
       </div>
-      <h2>Typed Workout Log: Exercise Sets, Personal Records &amp; Weekly Summary</h2>
-      <p>You're building the core logic for a fitness-tracking app. Athletes log typed workout sessions with individual exercise sets, the app detects when a new personal record (PR) is set for any lift, and a weekly summary rolls up total volume and flags every PR achieved — the compiler must enforce every set shape, weight brand, rep count brand, exercise variant, and summary field.</p>
+      <h2>Typed API Rate Limiter: Token Buckets, Sliding Windows &amp; Quota Reports</h2>
+      <p>You're building the rate-limiting core for a multi-tenant API gateway (think Kong or AWS API Gateway). Each tenant has a typed quota policy, incoming requests are checked against per-tenant token buckets or sliding-window counters, and every decision — allow, throttle, or reject — produces a typed enforcement record that feeds a quota report.</p>
       <div class="challenge-goals">
         <h3>Goals</h3>
         <ul>
-          <li>Implement branded number types (`Kg`, `Reps`, `Volume`) with runtime non-negative guards.</li>
-          <li>Implement `detectPR` as a pure function that correctly compares weight-then-reps against a `PRStore`.</li>
-          <li>Implement `getWeekStart` to return the Monday 00:00:00 local date for any given date, including Sunday edge cases.</li>
-          <li>Implement `summariseWeek` to compute total volume, session count, and new PRs by threading a growing PRStore through every set in chronological order.</li>
+          <li>Implement branded constructors for `Tokens`, `WindowMs`, and `TenantId` with runtime validation.</li>
+          <li>Implement `createRateLimiter` as a closure-based factory that correctly handles both `token-bucket` and `sliding-window` policies, returning the right `EnforcementDecision` variant.</li>
+          <li>Implement `report()` to return an accurate per-tenant `QuotaReport` with a `Readonly&lt;QuotaPolicy&gt;` snapshot.</li>
+          <li>Implement `summary()` to aggregate across all tenants, sort by violations, and compute `overallAllowRate`, then use `satisfies` on a `DEFAULT_POLICIES` constant.</li>
         </ul>
       </div>
       <div class="code-block">
@@ -62,63 +62,62 @@
           <span class="dot green"></span>
           <span class="code-block-title">challenge.ts</span>
         </div>
-        <pre><code class="language-typescript">// Key types at a glance
-declare const __kg__: unique symbol;
-declare const __reps__: unique symbol;
-declare const __volume__: unique symbol;
+        <pre><code class="language-typescript">// Key types &amp; main factory signature
 
-export type Kg     = number &amp; { readonly [__kg__]: true };
-export type Reps   = number &amp; { readonly [__reps__]: true };
-export type Volume = number &amp; { readonly [__volume__]: true };
+export type Tokens   = number &amp; { readonly __brand: &quot;Tokens&quot; };
+export type WindowMs = number &amp; { readonly __brand: &quot;WindowMs&quot; };
+export type TenantId = string &amp; { readonly __brand: &quot;TenantId&quot; };
 
-export type Exercise =
-  | { kind: &quot;barbell&quot;;    name: string; barWeight: Kg }
-  | { kind: &quot;dumbbell&quot;;   name: string; dumbbellWeight: Kg }
-  | { kind: &quot;bodyweight&quot;; name: string; assistWeight?: Kg }
-  | { kind: &quot;machine&quot;;    name: string; stackWeight: Kg };
+export type QuotaPolicy =
+  | { readonly kind: &quot;token-bucket&quot;;   readonly refillRate: Tokens; readonly capacity: Tokens; readonly windowMs: WindowMs }
+  | { readonly kind: &quot;sliding-window&quot;; readonly maxRequests: number; readonly windowMs: WindowMs };
 
-export type PRStore = Record&lt;string, { weight: Kg; reps: Reps } | undefined&gt;;
+export type EnforcementDecision =
+  | { readonly kind: &quot;allowed&quot;;   readonly remaining: Tokens | number; readonly resetAt: number }
+  | { readonly kind: &quot;throttled&quot;; readonly retryAfterMs: number; readonly reason: string }
+  | { readonly kind: &quot;rejected&quot;;  readonly reason: string; readonly violationCount: number };
 
-// Functions you must implement:
-export function toKg(n: number): Kg { ... }
-export function setVolume(set: WorkoutSet): Volume { ... }
-export function detectPR(set: WorkoutSet, store: PRStore): PersonalRecord | null { ... }
-export function buildPRStore(sessions: readonly WorkoutSession[]): PRStore { ... }
-export function getWeekStart(date: Date): Date { ... }
-export function summariseWeek(sessions: readonly WorkoutSession[], priorPRStore: PRStore): WeeklySummary { ... }</code></pre>
+export interface RateLimiter {
+  check(tenantId: TenantId, nowMs: number): EnforcementDecision;
+  report(tenantId: TenantId): QuotaReport;
+  summary(): GatewaySummary;
+}
+
+export function createRateLimiter(policy: QuotaPolicy): RateLimiter { /* TODO */ }
+</code></pre>
       </div>
       <details class="challenge-hints-details">
         <summary>Hints (click to reveal)</summary>
       <div class="challenge-hints">
         <h3>Hints</h3>
         <ul>
-          <li>For `getWeekStart`, JavaScript's `Date.getDay()` returns 0 for Sunday — treat Sunday as day 7 when computing the offset back to Monday.</li>
-          <li>In `summariseWeek`, maintain a *mutable local copy* of the PRStore as you iterate sets so that a PR set earlier in the week doesn't get counted again for a later identical set.</li>
-          <li>`detectPR` should check `set.weight &gt; stored.weight` first, then fall through to the same-weight-more-reps case — returning `null` for all other cases.</li>
+          <li>Use a `switch` on `policy.kind` inside `check()` — TypeScript will narrow the policy type in each branch, giving you full access to variant-specific fields without casting.</li>
+          <li>For the sliding-window, store timestamps in an array per tenant and use `Array.filter` to evict entries older than `nowMs - policy.windowMs` before counting.</li>
+          <li>The `satisfies` operator lets you write `export const DEFAULT_POLICIES = { ... } satisfies Record&lt;string, QuotaPolicy&gt;` — the object keeps its literal type while the compiler verifies every value conforms to `QuotaPolicy`.</li>
         </ul>
       </div>
       </details>
       <div class="challenge-docs">
         <h3>Useful resources</h3>
         <ul>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/types-from-types.html" target="_blank" rel="noopener noreferrer">TypeScript — Branded / Nominal Types pattern</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript — Discriminated Unions</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript — Utility Types (Record, Readonly)</a></li>
-          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getDay" target="_blank" rel="noopener noreferrer">MDN — Date.prototype.getDay()</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Narrowing</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Utility Types (Readonly, Record)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator" target="_blank" rel="noopener noreferrer">TypeScript 4.9 Release – satisfies operator</a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" target="_blank" rel="noopener noreferrer">MDN – Map object</a></li>
         </ul>
       </div>
       <div class="cta-row">
-        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-19" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-21" target="_blank" rel="noopener noreferrer">
           <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
         </a>
-        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-19" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-21" target="_blank" rel="noopener noreferrer">
           <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
         </a>
       </div>
       <div class="clone-section">
         <h3>Or clone locally</h3>
         <div class="clone-box">
-          <code id="clone-cmd">git clone -b challenge/2026-12-19 https://github.com/niltonheck/typedrop.git</code>
+          <code id="clone-cmd">git clone -b challenge/2026-12-21 https://github.com/niltonheck/typedrop.git</code>
           <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
         </div>
       </div>

@@ -10671,5 +10671,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getDay"
       }
     ]
+  },
+  {
+    "date": "2026-12-21",
+    "name": "Typed API Rate Limiter: Token Buckets, Sliding Windows & Quota Reports",
+    "difficulty": "Medium",
+    "description": "You're building the rate-limiting core for a multi-tenant API gateway (think Kong or AWS API Gateway). Each tenant has a typed quota policy, incoming requests are checked against per-tenant token buckets or sliding-window counters, and every decision — allow, throttle, or reject — produces a typed enforcement record that feeds a quota report.",
+    "snippet": "// Key types & main factory signature\n\nexport type Tokens   = number & { readonly __brand: \"Tokens\" };\nexport type WindowMs = number & { readonly __brand: \"WindowMs\" };\nexport type TenantId = string & { readonly __brand: \"TenantId\" };\n\nexport type QuotaPolicy =\n  | { readonly kind: \"token-bucket\";   readonly refillRate: Tokens; readonly capacity: Tokens; readonly windowMs: WindowMs }\n  | { readonly kind: \"sliding-window\"; readonly maxRequests: number; readonly windowMs: WindowMs };\n\nexport type EnforcementDecision =\n  | { readonly kind: \"allowed\";   readonly remaining: Tokens | number; readonly resetAt: number }\n  | { readonly kind: \"throttled\"; readonly retryAfterMs: number; readonly reason: string }\n  | { readonly kind: \"rejected\";  readonly reason: string; readonly violationCount: number };\n\nexport interface RateLimiter {\n  check(tenantId: TenantId, nowMs: number): EnforcementDecision;\n  report(tenantId: TenantId): QuotaReport;\n  summary(): GatewaySummary;\n}\n\nexport function createRateLimiter(policy: QuotaPolicy): RateLimiter { /* TODO */ }\n",
+    "goals": [
+      "Implement branded constructors for `Tokens`, `WindowMs`, and `TenantId` with runtime validation.",
+      "Implement `createRateLimiter` as a closure-based factory that correctly handles both `token-bucket` and `sliding-window` policies, returning the right `EnforcementDecision` variant.",
+      "Implement `report()` to return an accurate per-tenant `QuotaReport` with a `Readonly<QuotaPolicy>` snapshot.",
+      "Implement `summary()` to aggregate across all tenants, sort by violations, and compute `overallAllowRate`, then use `satisfies` on a `DEFAULT_POLICIES` constant."
+    ],
+    "hints": [
+      "Use a `switch` on `policy.kind` inside `check()` — TypeScript will narrow the policy type in each branch, giving you full access to variant-specific fields without casting.",
+      "For the sliding-window, store timestamps in an array per tenant and use `Array.filter` to evict entries older than `nowMs - policy.windowMs` before counting.",
+      "The `satisfies` operator lets you write `export const DEFAULT_POLICIES = { ... } satisfies Record<string, QuotaPolicy>` — the object keeps its literal type while the compiler verifies every value conforms to `QuotaPolicy`."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook – Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      },
+      {
+        "title": "TypeScript Handbook – Utility Types (Readonly, Record)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "TypeScript 4.9 Release – satisfies operator",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
+      },
+      {
+        "title": "MDN – Map object",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+      }
+    ]
   }
 ]
