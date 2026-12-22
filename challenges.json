@@ -10707,5 +10707,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
       }
     ]
+  },
+  {
+    "date": "2026-12-22",
+    "name": "Typed Expense Tracker: Categorization, Budget Guards & Monthly Summary",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a personal finance app. Users log typed expense entries with branded amounts, the app enforces per-category budget limits at submission time, and a monthly summary rolls up total spending, per-category breakdowns, and flags any categories that have gone over budget — the compiler must enforce every expense shape, amount brand, category variant, budget rule, and summary field.",
+    "snippet": "// Key types at a glance\nexport type Amount = number & { readonly __brand: \"Amount\" };\n\nexport type ExpenseCategory =\n  | \"food\" | \"transport\" | \"utilities\"\n  | \"entertainment\" | \"health\" | \"other\";\n\nexport interface Expense {\n  id: string;\n  description: string;\n  category: ExpenseCategory;\n  amount: Amount;\n  date: string; // \"YYYY-MM-DD\"\n}\n\nexport type BudgetPolicy = Record<ExpenseCategory, Amount>;\n\nexport type BudgetCheckResult =\n  | { status: \"ok\";   expense: Expense; remaining: Amount }\n  | { status: \"over\"; expense: Expense; overage: Amount  };\n\n// Functions you must implement:\nexport function toAmount(n: number): Amount { ... }\nexport function checkBudget(expense: Expense, spent: Amount, policy: BudgetPolicy): BudgetCheckResult { ... }\nexport function buildMonthlySummary(expenses: Expense[], policy: BudgetPolicy, month: string): MonthlySummary { ... }",
+    "goals": [
+      "Define the `Amount` branded type, `ExpenseCategory` union, `BudgetPolicy` Record, and `BudgetCheckResult` discriminated union so the compiler enforces every shape.",
+      "Implement `toAmount` to brand a number as an Amount (rounded to 2 dp) and throw a RangeError for negative input.",
+      "Implement `checkBudget` to compare a new expense against a per-category budget limit and return a typed 'ok' or 'over' result.",
+      "Implement `buildMonthlySummary` to filter expenses by month, aggregate per-category totals, and flag over-budget categories — initialising every category even if it has zero expenses."
+    ],
+    "hints": [
+      "A branded type is just an intersection: `type Amount = number & { readonly __brand: 'Amount' }` — use a cast only inside `toAmount`, nowhere else.",
+      "`Record<ExpenseCategory, Amount>` forces all six category keys to be present at compile time — lean on this for both `BudgetPolicy` and `MonthlySummary.byCategory`.",
+      "Start `buildMonthlySummary` by building a zero-filled `byCategory` object for all six categories first, then accumulate matching expenses into it in a single pass."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook – Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      },
+      {
+        "title": "TypeScript Handbook – Utility Types (Record)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html#recordkeys-type"
+      },
+      {
+        "title": "TypeScript Deep Dive – Branded Types",
+        "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
+      },
+      {
+        "title": "MDN – Array.prototype.reduce()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      }
+    ]
   }
 ]
