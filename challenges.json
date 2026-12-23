@@ -10743,5 +10743,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
       }
     ]
+  },
+  {
+    "date": "2026-12-23",
+    "name": "Typed Event Pipeline: Middleware Chains, Discriminated Routing & Dead-Letter Queues",
+    "difficulty": "Hard",
+    "description": "You're building the core of an internal event-bus for a distributed system (think AWS EventBridge or Kafka consumers). Typed events flow through a middleware pipeline, get routed to strongly-typed handlers based on their discriminated kind, and any event that fails all retries is deposited into a typed dead-letter queue with a full audit trail.",
+    "snippet": "// Key types and main factory signature\n\ntype Brand<T, B extends string> = T & { readonly [__brand]: B };\ntype EventId   = Brand<string, \"EventId\">;\ntype TenantId  = Brand<string, \"TenantId\">;\ntype Timestamp = Brand<number, \"Timestamp\">;\n\ntype DomainEvent =\n  | { kind: \"UserSignedUp\";   id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { userId: string; email: string; plan: \"free\"|\"pro\"|\"enterprise\" } }\n  | { kind: \"OrderPlaced\";    id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { orderId: string; userId: string; amountCents: number; currency: \"USD\"|\"EUR\"|\"GBP\" } }\n  | { kind: \"FeatureToggled\"; id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { featureKey: string; enabled: boolean; rolledOutTo: ReadonlyArray<string> } }\n  | { kind: \"PaymentFailed\";  id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { orderId: string; reason: \"insufficient_funds\"|\"card_expired\"|\"fraud_suspected\"; amountCents: number } };\n\n// Each key K maps to a handler for the *specific* event whose kind === K\ntype HandlerMap = /* TODO: mapped type over DomainEvent[\"kind\"] */ unknown;\n\ntype MiddlewareFn = (\n  event: DomainEvent,\n  next:  (event: DomainEvent) => Promise<Result<void, PipelineError>>\n) => Promise<Result<void, PipelineError>>;\n\n// Factory: wire middleware + exhaustive handlers + retry + DLQ\nfunction createPipeline(config: PipelineConfig): Pipeline { /* TODO */ }\n",
+    "goals": [
+      "Define HandlerMap as a mapped type over DomainEvent[\"kind\"] so each key receives only its specific narrowed event type (using Extract or a distributive conditional type), with no union widening.",
+      "Implement createPipeline with an onion-style middleware chain composer, an exhaustive never-guarded handler dispatcher, and a retry loop with fixed delay that feeds failures into a closure-encapsulated dead-letter queue.",
+      "Implement all four branded primitive makers (makeEventId, makeTenantId, makeTimestamp, makeRetryCount) with runtime validation, keeping the cast isolated inside each maker.",
+      "Implement the three middleware helpers (loggingMiddleware, tenantFilterMiddleware, timingMiddleware) each conforming to MiddlewareFn without any type assertions."
+    ],
+    "hints": [
+      "For HandlerMap, try: `type HandlerMap = { [K in DomainEvent[\"kind\"]]: (event: Extract<DomainEvent, { kind: K }>) => Promise<Result<void, PipelineError>> }` — Extract does the narrowing per key.",
+      "Build runChain by reducing config.middleware right-to-left (or using reduceRight): each step wraps the next continuation so middleware[0] runs first, just like Express/Koa.",
+      "For the exhaustive dispatch switch, add a `default:` branch that assigns `event` to a `never`-typed variable — the compiler will error if any DomainEvent kind is unhandled."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Conditional Types & Extract",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Narrowing & Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Template Literal & Branded Types (symbols)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html"
+      }
+    ]
   }
 ]
