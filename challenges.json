@@ -10779,5 +10779,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html"
       }
     ]
+  },
+  {
+    "date": "2026-12-24",
+    "name": "Typed Job Queue: Priority Scheduling, Retry Policies & Run Report",
+    "difficulty": "Medium",
+    "description": "You're building the scheduling core for a background job processor (think BullMQ or Sidekiq). Jobs carry typed payloads and priority levels, a dispatcher selects the next job using a priority queue, failed jobs are retried according to per-job-kind retry policies, and every completed run — success or exhausted failure — is collected into a typed run report.",
+    "snippet": "// Key types at a glance\n\nexport type Job =\n  | { kind: \"email\";       id: JobId; payload: EmailPayload }\n  | { kind: \"imageResize\"; id: JobId; payload: ImageResizePayload }\n  | { kind: \"dataExport\";  id: JobId; payload: DataExportPayload };\n\nexport type Priority = \"critical\" | \"high\" | \"normal\" | \"low\";\n\nexport interface QueuedJob<J extends Job> {\n  job:         J;\n  priority:    Priority;\n  attempts:    AttemptCount;\n  retryPolicy: RetryPolicy;\n}\n\nexport type JobOutcome =\n  | { status: \"success\" }\n  | { status: \"failure\"; reason: string };\n\n// Main class signature\nexport class JobScheduler {\n  enqueue<J extends Job>(job: QueuedJob<J>): void { /* TODO */ }\n  dequeue(): QueuedJob<Job> | undefined          { /* TODO */ }\n  recordOutcome<J extends Job>(\n    queuedJob: QueuedJob<J>, outcome: JobOutcome\n  ): void                                        { /* TODO */ }\n  getReport(): RunReport                         { /* TODO */ }\n}",
+    "goals": [
+      "Define a discriminated `Job` union with per-variant typed payloads, a branded `JobId` / `AttemptCount`, and a generic `QueuedJob<J>` wrapper.",
+      "Implement `enqueue` and `dequeue` so that `dequeue` always returns the highest-priority job, breaking ties by FIFO insertion order.",
+      "Implement `recordOutcome` to route successes to the run report, retryable failures back into the queue with an incremented `AttemptCount`, and exhausted failures to the run report.",
+      "Implement `getReport` returning a fully-typed `RunReport` with `totalCompleted`, `totalExhausted`, and a `readonly` array of discriminated `RunRecord` entries."
+    ],
+    "hints": [
+      "Model `RunRecord` as a discriminated union on `finalStatus` — the \"exhausted\" variant can then exclusively carry `lastFailureReason` without polluting the \"completed\" variant.",
+      "For `dequeue`, map each `Priority` literal to a numeric rank (e.g. critical → 0) and sort a copy of the internal queue — or maintain four separate FIFO buckets keyed by priority.",
+      "The `AttemptCount` brand lets the compiler stop you from writing `attempts + 1` directly — use `makeAttemptCount(attempts + 1)` to satisfy the brand constraint."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook – Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook – Generics",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+      },
+      {
+        "title": "TypeScript Handbook – Utility Types (Extract, Readonly, etc.)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "MDN – Array.prototype.sort (stable sort guarantee)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+      }
+    ]
   }
 ]

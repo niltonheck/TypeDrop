@@ -41,18 +41,18 @@
     <!-- CHALLENGE_START -->
     <section class="challenge-card">
       <div class="challenge-header">
-        <span class="challenge-date">2026-12-23</span>
-        <span class="badge hard">Hard</span>
+        <span class="challenge-date">2026-12-24</span>
+        <span class="badge medium">Medium</span>
       </div>
-      <h2>Typed Event Pipeline: Middleware Chains, Discriminated Routing &amp; Dead-Letter Queues</h2>
-      <p>You're building the core of an internal event-bus for a distributed system (think AWS EventBridge or Kafka consumers). Typed events flow through a middleware pipeline, get routed to strongly-typed handlers based on their discriminated kind, and any event that fails all retries is deposited into a typed dead-letter queue with a full audit trail.</p>
+      <h2>Typed Job Queue: Priority Scheduling, Retry Policies &amp; Run Report</h2>
+      <p>You're building the scheduling core for a background job processor (think BullMQ or Sidekiq). Jobs carry typed payloads and priority levels, a dispatcher selects the next job using a priority queue, failed jobs are retried according to per-job-kind retry policies, and every completed run — success or exhausted failure — is collected into a typed run report.</p>
       <div class="challenge-goals">
         <h3>Goals</h3>
         <ul>
-          <li>Define HandlerMap as a mapped type over DomainEvent[&quot;kind&quot;] so each key receives only its specific narrowed event type (using Extract or a distributive conditional type), with no union widening.</li>
-          <li>Implement createPipeline with an onion-style middleware chain composer, an exhaustive never-guarded handler dispatcher, and a retry loop with fixed delay that feeds failures into a closure-encapsulated dead-letter queue.</li>
-          <li>Implement all four branded primitive makers (makeEventId, makeTenantId, makeTimestamp, makeRetryCount) with runtime validation, keeping the cast isolated inside each maker.</li>
-          <li>Implement the three middleware helpers (loggingMiddleware, tenantFilterMiddleware, timingMiddleware) each conforming to MiddlewareFn without any type assertions.</li>
+          <li>Define a discriminated `Job` union with per-variant typed payloads, a branded `JobId` / `AttemptCount`, and a generic `QueuedJob&lt;J&gt;` wrapper.</li>
+          <li>Implement `enqueue` and `dequeue` so that `dequeue` always returns the highest-priority job, breaking ties by FIFO insertion order.</li>
+          <li>Implement `recordOutcome` to route successes to the run report, retryable failures back into the queue with an incremented `AttemptCount`, and exhausted failures to the run report.</li>
+          <li>Implement `getReport` returning a fully-typed `RunReport` with `totalCompleted`, `totalExhausted`, and a `readonly` array of discriminated `RunRecord` entries.</li>
         </ul>
       </div>
       <div class="code-block">
@@ -62,63 +62,68 @@
           <span class="dot green"></span>
           <span class="code-block-title">challenge.ts</span>
         </div>
-        <pre><code class="language-typescript">// Key types and main factory signature
+        <pre><code class="language-typescript">// Key types at a glance
 
-type Brand&lt;T, B extends string&gt; = T &amp; { readonly [__brand]: B };
-type EventId   = Brand&lt;string, &quot;EventId&quot;&gt;;
-type TenantId  = Brand&lt;string, &quot;TenantId&quot;&gt;;
-type Timestamp = Brand&lt;number, &quot;Timestamp&quot;&gt;;
+export type Job =
+  | { kind: &quot;email&quot;;       id: JobId; payload: EmailPayload }
+  | { kind: &quot;imageResize&quot;; id: JobId; payload: ImageResizePayload }
+  | { kind: &quot;dataExport&quot;;  id: JobId; payload: DataExportPayload };
 
-type DomainEvent =
-  | { kind: &quot;UserSignedUp&quot;;   id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { userId: string; email: string; plan: &quot;free&quot;|&quot;pro&quot;|&quot;enterprise&quot; } }
-  | { kind: &quot;OrderPlaced&quot;;    id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { orderId: string; userId: string; amountCents: number; currency: &quot;USD&quot;|&quot;EUR&quot;|&quot;GBP&quot; } }
-  | { kind: &quot;FeatureToggled&quot;; id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { featureKey: string; enabled: boolean; rolledOutTo: ReadonlyArray&lt;string&gt; } }
-  | { kind: &quot;PaymentFailed&quot;;  id: EventId; tenantId: TenantId; occurredAt: Timestamp; payload: { orderId: string; reason: &quot;insufficient_funds&quot;|&quot;card_expired&quot;|&quot;fraud_suspected&quot;; amountCents: number } };
+export type Priority = &quot;critical&quot; | &quot;high&quot; | &quot;normal&quot; | &quot;low&quot;;
 
-// Each key K maps to a handler for the *specific* event whose kind === K
-type HandlerMap = /* TODO: mapped type over DomainEvent[&quot;kind&quot;] */ unknown;
+export interface QueuedJob&lt;J extends Job&gt; {
+  job:         J;
+  priority:    Priority;
+  attempts:    AttemptCount;
+  retryPolicy: RetryPolicy;
+}
 
-type MiddlewareFn = (
-  event: DomainEvent,
-  next:  (event: DomainEvent) =&gt; Promise&lt;Result&lt;void, PipelineError&gt;&gt;
-) =&gt; Promise&lt;Result&lt;void, PipelineError&gt;&gt;;
+export type JobOutcome =
+  | { status: &quot;success&quot; }
+  | { status: &quot;failure&quot;; reason: string };
 
-// Factory: wire middleware + exhaustive handlers + retry + DLQ
-function createPipeline(config: PipelineConfig): Pipeline { /* TODO */ }
-</code></pre>
+// Main class signature
+export class JobScheduler {
+  enqueue&lt;J extends Job&gt;(job: QueuedJob&lt;J&gt;): void { /* TODO */ }
+  dequeue(): QueuedJob&lt;Job&gt; | undefined          { /* TODO */ }
+  recordOutcome&lt;J extends Job&gt;(
+    queuedJob: QueuedJob&lt;J&gt;, outcome: JobOutcome
+  ): void                                        { /* TODO */ }
+  getReport(): RunReport                         { /* TODO */ }
+}</code></pre>
       </div>
       <details class="challenge-hints-details">
         <summary>Hints (click to reveal)</summary>
       <div class="challenge-hints">
         <h3>Hints</h3>
         <ul>
-          <li>For HandlerMap, try: `type HandlerMap = { [K in DomainEvent[&quot;kind&quot;]]: (event: Extract&lt;DomainEvent, { kind: K }&gt;) =&gt; Promise&lt;Result&lt;void, PipelineError&gt;&gt; }` — Extract does the narrowing per key.</li>
-          <li>Build runChain by reducing config.middleware right-to-left (or using reduceRight): each step wraps the next continuation so middleware[0] runs first, just like Express/Koa.</li>
-          <li>For the exhaustive dispatch switch, add a `default:` branch that assigns `event` to a `never`-typed variable — the compiler will error if any DomainEvent kind is unhandled.</li>
+          <li>Model `RunRecord` as a discriminated union on `finalStatus` — the &quot;exhausted&quot; variant can then exclusively carry `lastFailureReason` without polluting the &quot;completed&quot; variant.</li>
+          <li>For `dequeue`, map each `Priority` literal to a numeric rank (e.g. critical → 0) and sort a copy of the internal queue — or maintain four separate FIFO buckets keyed by priority.</li>
+          <li>The `AttemptCount` brand lets the compiler stop you from writing `attempts + 1` directly — use `makeAttemptCount(attempts + 1)` to satisfy the brand constraint.</li>
         </ul>
       </div>
       </details>
       <div class="challenge-docs">
         <h3>Useful resources</h3>
         <ul>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/mapped-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Mapped Types</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Conditional Types &amp; Extract</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Narrowing &amp; Discriminated Unions</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Template Literal &amp; Branded Types (symbols)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Discriminated Unions</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Generics</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Utility Types (Extract, Readonly, etc.)</a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort" target="_blank" rel="noopener noreferrer">MDN – Array.prototype.sort (stable sort guarantee)</a></li>
         </ul>
       </div>
       <div class="cta-row">
-        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-23" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-24" target="_blank" rel="noopener noreferrer">
           <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
         </a>
-        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-23" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-24" target="_blank" rel="noopener noreferrer">
           <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
         </a>
       </div>
       <div class="clone-section">
         <h3>Or clone locally</h3>
         <div class="clone-box">
-          <code id="clone-cmd">git clone -b challenge/2026-12-23 https://github.com/niltonheck/typedrop.git</code>
+          <code id="clone-cmd">git clone -b challenge/2026-12-24 https://github.com/niltonheck/typedrop.git</code>
           <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
         </div>
       </div>
