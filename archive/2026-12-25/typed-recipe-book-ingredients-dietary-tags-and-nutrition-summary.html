@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeDrop — Typed Recipe Book: Ingredients, Dietary Tags &amp; Nutrition Summary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-400-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-700-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1/themes/prism-tomorrow.min.css">
+  <link rel="icon" href="../../misc/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1><a href="../../index.html" style="color: inherit; text-decoration: none;">TypeDrop</a></h1>
+      <p class="tagline">2026-12-25 Challenge</p>
+    </header>
+
+    <section class="challenge-card">
+      <div class="challenge-header">
+        <span class="challenge-date">2026-12-25</span>
+        <span class="badge easy">Easy</span>
+      </div>
+      <h2>Typed Recipe Book: Ingredients, Dietary Tags &amp; Nutrition Summary</h2>
+      <p>You're building the core logic for a recipe management app. Cooks add typed recipes with branded quantities, the app validates dietary compatibility across all ingredients, and a nutrition summary rolls up per-serving macros and flags any allergens present — the compiler must enforce every ingredient shape, quantity brand, dietary tag variant, and summary field.</p>
+      <div class="challenge-goals">
+        <h3>Goals</h3>
+        <ul>
+          <li>Define branded numeric types for Grams and Millilitres and a discriminated Unit union so the compiler distinguishes weight, volume, and count quantities.</li>
+          <li>Implement validateRecipe to collect all structural and semantic errors (servings, empty ingredients, kind mismatches, zero amounts) and return a typed Result.</li>
+          <li>Implement summariseRecipe to compute per-serving macros by scaling each ingredient's macrosPerUnit by its quantity amount, then dividing by servings.</li>
+          <li>Derive totalAllergens (deduplicated, sorted), compatibleTags (intersection across all ingredients), and conditional warnings from the computed nutrition data.</li>
+        </ul>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="code-block-title">challenge.ts</span>
+        </div>
+        <pre><code class="language-typescript">// Key types &amp; main function signatures
+
+export type Grams       = number &amp; { readonly __brand: &quot;Grams&quot; };
+export type Millilitres = number &amp; { readonly __brand: &quot;Millilitres&quot; };
+
+export type Unit =
+  | { kind: &quot;weight&quot;; amount: Grams }
+  | { kind: &quot;volume&quot;; amount: Millilitres }
+  | { kind: &quot;count&quot;;  amount: number };
+
+export type DietaryTag = &quot;vegan&quot; | &quot;vegetarian&quot; | &quot;gluten-free&quot; | &quot;dairy-free&quot; | &quot;nut-free&quot;;
+export type Allergen   = &quot;gluten&quot; | &quot;dairy&quot; | &quot;nuts&quot; | &quot;eggs&quot; | &quot;soy&quot; | &quot;shellfish&quot;;
+
+export type Macros = { calories: number; protein: number; carbs: number; fat: number };
+
+export type Result&lt;T, E&gt; = { ok: true; value: T } | { ok: false; errors: E };
+
+// --- Functions you must implement ---
+export function grams(value: number): Grams { ... }
+export function millilitres(value: number): Millilitres { ... }
+export function scaleMacros(macros: Macros, factor: number): Macros { ... }
+export function validateRecipe(recipe: Recipe): Result&lt;Recipe, string[]&gt; { ... }
+export function summariseRecipe(recipe: Recipe): NutritionSummary { ... }</code></pre>
+      </div>
+      <details class="challenge-hints-details">
+        <summary>Hints (click to reveal)</summary>
+      <div class="challenge-hints">
+        <h3>Hints</h3>
+        <ul>
+          <li>To extract the numeric amount from a Unit discriminated union without casting, use a switch on `unit.kind` — the compiler will narrow each branch.</li>
+          <li>For the tag intersection, start with a Set of the first ingredient's tags and use `.filter` with `.every` across remaining ingredients — or repeatedly intersect Sets.</li>
+          <li>Rounding to 2 decimal places: `Math.round(value * 100) / 100` is more reliable than `toFixed` (which returns a string).</li>
+        </ul>
+      </div>
+      </details>
+      <div class="challenge-docs">
+        <h3>Useful resources</h3>
+        <ul>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Narrowing</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-types" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Literal Types</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Generics</a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce" target="_blank" rel="noopener noreferrer">MDN — Array.prototype.reduce()</a></li>
+        </ul>
+      </div>
+      <div class="cta-row">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-25" target="_blank" rel="noopener noreferrer">
+          <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
+        </a>
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-25" target="_blank" rel="noopener noreferrer">
+          <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
+        </a>
+      </div>
+      <div class="clone-section">
+        <h3>Or clone locally</h3>
+        <div class="clone-box">
+          <code id="clone-cmd">git clone -b challenge/2026-12-25 https://github.com/niltonheck/typedrop.git</code>
+          <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="../../index.html">&larr; Today's challenge</a>
+        &middot;
+        <a href="../../archive.html">Archive</a>
+      </p>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-typescript.min.js"></script>
+  <script data-goatcounter="https://niltonheck.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

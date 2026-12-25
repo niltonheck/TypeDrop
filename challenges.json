@@ -10815,5 +10815,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
       }
     ]
+  },
+  {
+    "date": "2026-12-25",
+    "name": "Typed Recipe Book: Ingredients, Dietary Tags & Nutrition Summary",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a recipe management app. Cooks add typed recipes with branded quantities, the app validates dietary compatibility across all ingredients, and a nutrition summary rolls up per-serving macros and flags any allergens present — the compiler must enforce every ingredient shape, quantity brand, dietary tag variant, and summary field.",
+    "snippet": "// Key types & main function signatures\n\nexport type Grams       = number & { readonly __brand: \"Grams\" };\nexport type Millilitres = number & { readonly __brand: \"Millilitres\" };\n\nexport type Unit =\n  | { kind: \"weight\"; amount: Grams }\n  | { kind: \"volume\"; amount: Millilitres }\n  | { kind: \"count\";  amount: number };\n\nexport type DietaryTag = \"vegan\" | \"vegetarian\" | \"gluten-free\" | \"dairy-free\" | \"nut-free\";\nexport type Allergen   = \"gluten\" | \"dairy\" | \"nuts\" | \"eggs\" | \"soy\" | \"shellfish\";\n\nexport type Macros = { calories: number; protein: number; carbs: number; fat: number };\n\nexport type Result<T, E> = { ok: true; value: T } | { ok: false; errors: E };\n\n// --- Functions you must implement ---\nexport function grams(value: number): Grams { ... }\nexport function millilitres(value: number): Millilitres { ... }\nexport function scaleMacros(macros: Macros, factor: number): Macros { ... }\nexport function validateRecipe(recipe: Recipe): Result<Recipe, string[]> { ... }\nexport function summariseRecipe(recipe: Recipe): NutritionSummary { ... }",
+    "goals": [
+      "Define branded numeric types for Grams and Millilitres and a discriminated Unit union so the compiler distinguishes weight, volume, and count quantities.",
+      "Implement validateRecipe to collect all structural and semantic errors (servings, empty ingredients, kind mismatches, zero amounts) and return a typed Result.",
+      "Implement summariseRecipe to compute per-serving macros by scaling each ingredient's macrosPerUnit by its quantity amount, then dividing by servings.",
+      "Derive totalAllergens (deduplicated, sorted), compatibleTags (intersection across all ingredients), and conditional warnings from the computed nutrition data."
+    ],
+    "hints": [
+      "To extract the numeric amount from a Unit discriminated union without casting, use a switch on `unit.kind` — the compiler will narrow each branch.",
+      "For the tag intersection, start with a Set of the first ingredient's tags and use `.filter` with `.every` across remaining ingredients — or repeatedly intersect Sets.",
+      "Rounding to 2 decimal places: `Math.round(value * 100) / 100` is more reliable than `toFixed` (which returns a string)."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      },
+      {
+        "title": "TypeScript Handbook — Literal Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-types"
+      },
+      {
+        "title": "TypeScript Handbook — Generics",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+      },
+      {
+        "title": "MDN — Array.prototype.reduce()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      }
+    ]
   }
 ]
