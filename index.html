@@ -41,18 +41,18 @@
     <!-- CHALLENGE_START -->
     <section class="challenge-card">
       <div class="challenge-header">
-        <span class="challenge-date">2026-12-25</span>
-        <span class="badge easy">Easy</span>
+        <span class="challenge-date">2026-12-26</span>
+        <span class="badge medium">Medium</span>
       </div>
-      <h2>Typed Recipe Book: Ingredients, Dietary Tags &amp; Nutrition Summary</h2>
-      <p>You're building the core logic for a recipe management app. Cooks add typed recipes with branded quantities, the app validates dietary compatibility across all ingredients, and a nutrition summary rolls up per-serving macros and flags any allergens present — the compiler must enforce every ingredient shape, quantity brand, dietary tag variant, and summary field.</p>
+      <h2>Typed Inventory Manager: Stock Movements, Reorder Alerts &amp; Warehouse Report</h2>
+      <p>You're building the inventory core for a warehouse management system (think Shopify's inventory or NetSuite). SKUs carry typed stock levels with branded quantities, incoming and outgoing movements are validated against current stock, and a warehouse report aggregates total value, per-SKU summaries, and flags any SKUs that have fallen below their reorder threshold.</p>
       <div class="challenge-goals">
         <h3>Goals</h3>
         <ul>
-          <li>Define branded numeric types for Grams and Millilitres and a discriminated Unit union so the compiler distinguishes weight, volume, and count quantities.</li>
-          <li>Implement validateRecipe to collect all structural and semantic errors (servings, empty ingredients, kind mismatches, zero amounts) and return a typed Result.</li>
-          <li>Implement summariseRecipe to compute per-serving macros by scaling each ingredient's macrosPerUnit by its quantity amount, then dividing by servings.</li>
-          <li>Derive totalAllergens (deduplicated, sorted), compatibleTags (intersection across all ingredients), and conditional warnings from the computed nutrition data.</li>
+          <li>Define `Quantity` and `UnitPrice` as branded types with safe constructors that validate their inputs.</li>
+          <li>Define the `StockMovement` discriminated union and the generic `Result&lt;T, E&gt;` type with `ok: true/false` variants.</li>
+          <li>Implement `applyMovement` to validate and immutably apply each movement kind, returning typed success or error results.</li>
+          <li>Implement `generateReport` to produce per-SKU reports with derived `stockValue` and `needsReorder` fields, a correct `totalStockValue`, and a sorted `reorderAlerts` list.</li>
         </ul>
       </div>
       <div class="code-block">
@@ -62,62 +62,60 @@
           <span class="dot green"></span>
           <span class="code-block-title">challenge.ts</span>
         </div>
-        <pre><code class="language-typescript">// Key types &amp; main function signatures
+        <pre><code class="language-typescript">// Key types at a glance
+type Quantity  = number &amp; { readonly __brand: &quot;Quantity&quot; };
+type UnitPrice = number &amp; { readonly __brand: &quot;UnitPrice&quot; };
 
-export type Grams       = number &amp; { readonly __brand: &quot;Grams&quot; };
-export type Millilitres = number &amp; { readonly __brand: &quot;Millilitres&quot; };
+type StockMovement =
+  | { kind: &quot;restock&quot;;    skuId: string; units: Quantity; supplierRef: string }
+  | { kind: &quot;sale&quot;;       skuId: string; units: Quantity; orderId: string    }
+  | { kind: &quot;adjustment&quot;; skuId: string; delta: number;   reason: string     };
 
-export type Unit =
-  | { kind: &quot;weight&quot;; amount: Grams }
-  | { kind: &quot;volume&quot;; amount: Millilitres }
-  | { kind: &quot;count&quot;;  amount: number };
+type Result&lt;T, E&gt; =
+  | { ok: true;  value: T }
+  | { ok: false; error: E };
 
-export type DietaryTag = &quot;vegan&quot; | &quot;vegetarian&quot; | &quot;gluten-free&quot; | &quot;dairy-free&quot; | &quot;nut-free&quot;;
-export type Allergen   = &quot;gluten&quot; | &quot;dairy&quot; | &quot;nuts&quot; | &quot;eggs&quot; | &quot;soy&quot; | &quot;shellfish&quot;;
+// Main functions to implement:
+declare function applyMovement(
+  state: InventoryState,
+  movement: StockMovement
+): Result&lt;InventoryState, InventoryError&gt;;
 
-export type Macros = { calories: number; protein: number; carbs: number; fat: number };
-
-export type Result&lt;T, E&gt; = { ok: true; value: T } | { ok: false; errors: E };
-
-// --- Functions you must implement ---
-export function grams(value: number): Grams { ... }
-export function millilitres(value: number): Millilitres { ... }
-export function scaleMacros(macros: Macros, factor: number): Macros { ... }
-export function validateRecipe(recipe: Recipe): Result&lt;Recipe, string[]&gt; { ... }
-export function summariseRecipe(recipe: Recipe): NutritionSummary { ... }</code></pre>
+declare function generateReport(state: InventoryState): WarehouseReport;
+</code></pre>
       </div>
       <details class="challenge-hints-details">
         <summary>Hints (click to reveal)</summary>
       <div class="challenge-hints">
         <h3>Hints</h3>
         <ul>
-          <li>To extract the numeric amount from a Unit discriminated union without casting, use a switch on `unit.kind` — the compiler will narrow each branch.</li>
-          <li>For the tag intersection, start with a Set of the first ingredient's tags and use `.filter` with `.every` across remaining ingredients — or repeatedly intersect Sets.</li>
-          <li>Rounding to 2 decimal places: `Math.round(value * 100) / 100` is more reliable than `toFixed` (which returns a string).</li>
+          <li>Brand a primitive type with an intersection: `type Quantity = number &amp; { readonly __brand: 'Quantity' }` — the constructor is the only place that uses a cast.</li>
+          <li>Use an exhaustive `switch` on `movement.kind` inside `applyMovement`; TypeScript will narrow each branch to its specific movement type automatically.</li>
+          <li>For the immutable state update, spread the outer object and the inner `slots` record, then override only the affected slot: `{ ...state, slots: { ...state.slots, [id]: updatedSlot } }`.</li>
         </ul>
       </div>
       </details>
       <div class="challenge-docs">
         <h3>Useful resources</h3>
         <ul>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Narrowing</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-types" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Literal Types</a></li>
-          <li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Generics</a></li>
-          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce" target="_blank" rel="noopener noreferrer">MDN — Array.prototype.reduce()</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Narrowing</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Generics</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook – Utility Types (Record, Readonly, etc.)</a></li>
+          <li><a href="https://basarat.gitbook.io/typescript/main-1/nominaltyping" target="_blank" rel="noopener noreferrer">TypeScript Deep Dive – Branded Types</a></li>
         </ul>
       </div>
       <div class="cta-row">
-        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-25" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-26" target="_blank" rel="noopener noreferrer">
           <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
         </a>
-        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-25" target="_blank" rel="noopener noreferrer">
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-26" target="_blank" rel="noopener noreferrer">
           <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
         </a>
       </div>
       <div class="clone-section">
         <h3>Or clone locally</h3>
         <div class="clone-box">
-          <code id="clone-cmd">git clone -b challenge/2026-12-25 https://github.com/niltonheck/typedrop.git</code>
+          <code id="clone-cmd">git clone -b challenge/2026-12-26 https://github.com/niltonheck/typedrop.git</code>
           <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
         </div>
       </div>

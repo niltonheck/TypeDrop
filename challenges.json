@@ -10851,5 +10851,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
       }
     ]
+  },
+  {
+    "date": "2026-12-26",
+    "name": "Typed Inventory Manager: Stock Movements, Reorder Alerts & Warehouse Report",
+    "difficulty": "Medium",
+    "description": "You're building the inventory core for a warehouse management system (think Shopify's inventory or NetSuite). SKUs carry typed stock levels with branded quantities, incoming and outgoing movements are validated against current stock, and a warehouse report aggregates total value, per-SKU summaries, and flags any SKUs that have fallen below their reorder threshold.",
+    "snippet": "// Key types at a glance\ntype Quantity  = number & { readonly __brand: \"Quantity\" };\ntype UnitPrice = number & { readonly __brand: \"UnitPrice\" };\n\ntype StockMovement =\n  | { kind: \"restock\";    skuId: string; units: Quantity; supplierRef: string }\n  | { kind: \"sale\";       skuId: string; units: Quantity; orderId: string    }\n  | { kind: \"adjustment\"; skuId: string; delta: number;   reason: string     };\n\ntype Result<T, E> =\n  | { ok: true;  value: T }\n  | { ok: false; error: E };\n\n// Main functions to implement:\ndeclare function applyMovement(\n  state: InventoryState,\n  movement: StockMovement\n): Result<InventoryState, InventoryError>;\n\ndeclare function generateReport(state: InventoryState): WarehouseReport;\n",
+    "goals": [
+      "Define `Quantity` and `UnitPrice` as branded types with safe constructors that validate their inputs.",
+      "Define the `StockMovement` discriminated union and the generic `Result<T, E>` type with `ok: true/false` variants.",
+      "Implement `applyMovement` to validate and immutably apply each movement kind, returning typed success or error results.",
+      "Implement `generateReport` to produce per-SKU reports with derived `stockValue` and `needsReorder` fields, a correct `totalStockValue`, and a sorted `reorderAlerts` list."
+    ],
+    "hints": [
+      "Brand a primitive type with an intersection: `type Quantity = number & { readonly __brand: 'Quantity' }` — the constructor is the only place that uses a cast.",
+      "Use an exhaustive `switch` on `movement.kind` inside `applyMovement`; TypeScript will narrow each branch to its specific movement type automatically.",
+      "For the immutable state update, spread the outer object and the inner `slots` record, then override only the affected slot: `{ ...state, slots: { ...state.slots, [id]: updatedSlot } }`."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook – Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      },
+      {
+        "title": "TypeScript Handbook – Generics",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+      },
+      {
+        "title": "TypeScript Handbook – Utility Types (Record, Readonly, etc.)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "TypeScript Deep Dive – Branded Types",
+        "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
+      }
+    ]
   }
 ]
