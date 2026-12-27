@@ -10887,5 +10887,41 @@
         "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
       }
     ]
+  },
+  {
+    "date": "2026-12-27",
+    "name": "Typed API Rate Limiter: Token Buckets, Sliding Windows & Client Report",
+    "difficulty": "Hard",
+    "description": "You're building the rate-limiting core for a multi-tenant API gateway (think Kong or AWS API Gateway). Each API client gets a typed rate-limit policy, incoming requests are checked against per-client token-bucket and sliding-window counters, and a periodic report aggregates request throughput, throttle events, and policy violations across all clients — the compiler must enforce every request shape, token brand, policy variant, window strategy, and report field.",
+    "snippet": "// Key types and main factory signature\n\ntype TokenCount = number & { readonly [__tokenCount]: true };\ntype WindowMs   = number & { readonly [__windowMs]: true };\n\ntype RateLimitPolicy =\n  | { kind: \"token-bucket\";   capacity: TokenCount; refillRate: TokenCount; refillIntervalMs: WindowMs }\n  | { kind: \"sliding-window\"; limit: TokenCount;    windowMs: WindowMs };\n\ntype RequestOutcome =\n  | { status: \"allowed\";   clientId: string; timestampMs: number; tokensRemaining: TokenCount }\n  | { status: \"throttled\"; clientId: string; timestampMs: number; reason: ThrottleReason };\n\ntype ThrottleReason = \"bucket-empty\" | \"window-exceeded\";\n\ntype ClientSnapshot =\n  | { clientId: string; policy: TokenBucketPolicy;    tokensAvailable: TokenCount; lastRefillMs: number }\n  | { clientId: string; policy: SlidingWindowPolicy;  requestTimestamps: number[] };\n\ninterface RateLimiter {\n  registerClient(client: ApiClient): void;\n  handleRequest(clientId: string, nowMs: number): RequestOutcome;\n  generateReport(nowMs: number): RateLimiterReport;\n}\n\nexport function createRateLimiter(): RateLimiter { /* TODO */ }\n",
+    "goals": [
+      "Define branded `TokenCount` and `WindowMs` types and a discriminated `RateLimitPolicy` union that keeps token-bucket and sliding-window configs structurally distinct.",
+      "Implement `registerClient` to initialise the correct `ClientSnapshot` variant and throw a typed `RateLimiterError` on duplicate registration.",
+      "Implement `handleRequest` to perform refill logic (token-bucket) or timestamp pruning (sliding-window), narrowing the snapshot discriminant at each step, and return a fully-typed `RequestOutcome`.",
+      "Implement `generateReport` to aggregate the full outcome history into a `RateLimiterReport` with per-client summaries, throttle rates, and a `PolicyViolation` list — all without `any` or type assertions."
+    ],
+    "hints": [
+      "Each `ClientSnapshot` variant mirrors its policy kind — narrow on `snapshot.policy.kind` (not a separate field) to access variant-specific state like `tokensAvailable` or `requestTimestamps`.",
+      "Track outcome history as a `Map<string, RequestOutcome[]>` keyed by clientId inside the closure; `generateReport` can then iterate that map alongside registered client metadata.",
+      "For the token-bucket refill, `Math.floor(elapsed / refillIntervalMs) * refillRate` gives whole tokens to add — remember to cap at `capacity` and advance `lastRefillMs` by the consumed intervals, not the full elapsed time."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+      },
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes-func.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook — Utility Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "MDN — Map (for keyed state storage)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+      }
+    ]
   }
 ]
