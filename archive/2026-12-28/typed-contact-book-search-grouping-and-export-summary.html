@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeDrop — Typed Contact Book: Search, Grouping &amp; Export Summary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-400-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/0x-proto@latest/latin-700-normal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1/themes/prism-tomorrow.min.css">
+  <link rel="icon" href="../../misc/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1><a href="../../index.html" style="color: inherit; text-decoration: none;">TypeDrop</a></h1>
+      <p class="tagline">2026-12-28 Challenge</p>
+    </header>
+
+    <section class="challenge-card">
+      <div class="challenge-header">
+        <span class="challenge-date">2026-12-28</span>
+        <span class="badge easy">Easy</span>
+      </div>
+      <h2>Typed Contact Book: Search, Grouping &amp; Export Summary</h2>
+      <p>You're building the core logic for a personal contact management app (think Google Contacts or Apple Contacts). Contacts carry typed personal details with branded phone numbers and emails, a search function narrows results by field, contacts are grouped by their first-name initial, and an export summary counts totals per group and flags any contacts missing required fields.</p>
+      <div class="challenge-goals">
+        <h3>Goals</h3>
+        <ul>
+          <li>Define branded PhoneNumber and EmailAddress types using unique symbols, and implement smart constructors that validate and stamp raw strings.</li>
+          <li>Implement searchContacts to filter contacts case-insensitively by a typed ContactField, correctly resolving each field to its string value.</li>
+          <li>Implement groupByInitial to bucket contacts into a Record keyed by the uppercased first letter of firstName (or '#' for empty names).</li>
+          <li>Implement exportSummary to produce an ExportSummary with total count, per-initial counts, and a list of contacts missing phone or company.</li>
+        </ul>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="code-block-title">challenge.ts</span>
+        </div>
+        <pre><code class="language-typescript">// Key types — understand these before diving in
+
+declare const __phone__: unique symbol;
+declare const __email__: unique symbol;
+
+export type PhoneNumber  = string &amp; { readonly [__phone__]: true };
+export type EmailAddress = string &amp; { readonly [__email__]: true };
+
+export type ContactField = &quot;name&quot; | &quot;email&quot; | &quot;phone&quot; | &quot;company&quot;;
+
+export interface Contact {
+  readonly id:        string;
+  readonly firstName: string;
+  readonly lastName:  string;
+  readonly email:     EmailAddress;
+  readonly phone?:    PhoneNumber;   // optional → may appear in `incomplete`
+  readonly company?:  string;        // optional → may appear in `incomplete`
+}
+
+export interface ExportSummary {
+  readonly totalContacts: number;
+  readonly byInitial:     Record&lt;string, number&gt;;
+  readonly incomplete:    Contact[];
+}
+
+// Function signatures you must implement:
+export function createPhone(raw: string): PhoneNumber { … }
+export function createEmail(raw: string): EmailAddress { … }
+export function searchContacts(contacts: readonly Contact[], field: ContactField, query: string): Contact[] { … }
+export function groupByInitial(contacts: readonly Contact[]): Record&lt;string, Contact[]&gt; { … }
+export function exportSummary(contacts: readonly Contact[]): ExportSummary { … }</code></pre>
+      </div>
+      <details class="challenge-hints-details">
+        <summary>Hints (click to reveal)</summary>
+      <div class="challenge-hints">
+        <h3>Hints</h3>
+        <ul>
+          <li>Branded types work by intersecting a base type with an object carrying a unique symbol property — the smart constructor is the only place that performs the cast.</li>
+          <li>For searchContacts, build a small helper that extracts the right string from a Contact given a ContactField value — a switch statement over the union keeps it exhaustive.</li>
+          <li>groupByInitial and exportSummary share the same grouping logic; consider calling groupByInitial inside exportSummary to avoid duplicating the bucketing code.</li>
+        </ul>
+      </div>
+      </details>
+      <div class="challenge-docs">
+        <h3>Useful resources</h3>
+        <ul>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Branded / Nominal Types</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Utility Types (Record, Pick, Omit)</a></li>
+          <li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types" target="_blank" rel="noopener noreferrer">TypeScript Handbook — Literal &amp; Union Types</a></li>
+          <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/includes" target="_blank" rel="noopener noreferrer">MDN — String.prototype.includes (case-insensitive search pattern)</a></li>
+        </ul>
+      </div>
+      <div class="cta-row">
+        <a class="cta-button cta-primary" href="https://stackblitz.com/github/niltonheck/typedrop/tree/challenge/2026-12-28" target="_blank" rel="noopener noreferrer">
+          <img class="sb-icon" src="https://cdn.simpleicons.org/stackblitz/e0e0e0" alt=""> StackBlitz
+        </a>
+        <a class="cta-button" href="https://codesandbox.io/p/devbox/github/niltonheck/typedrop/tree/challenge/2026-12-28" target="_blank" rel="noopener noreferrer">
+          <img class="csb-icon" src="https://cdn.simpleicons.org/codesandbox/e0e0e0" alt=""> CodeSandbox
+        </a>
+      </div>
+      <div class="clone-section">
+        <h3>Or clone locally</h3>
+        <div class="clone-box">
+          <code id="clone-cmd">git clone -b challenge/2026-12-28 https://github.com/niltonheck/typedrop.git</code>
+          <button class="clone-copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent).then(()=>{this.textContent='Copied!';this.classList.add('copied');setTimeout(()=>{this.textContent='Copy';this.classList.remove('copied')},2000)})">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="../../index.html">&larr; Today's challenge</a>
+        &middot;
+        <a href="../../archive.html">Archive</a>
+      </p>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-typescript.min.js"></script>
+  <script data-goatcounter="https://niltonheck.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -10923,5 +10923,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
       }
     ]
+  },
+  {
+    "date": "2026-12-28",
+    "name": "Typed Contact Book: Search, Grouping & Export Summary",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a personal contact management app (think Google Contacts or Apple Contacts). Contacts carry typed personal details with branded phone numbers and emails, a search function narrows results by field, contacts are grouped by their first-name initial, and an export summary counts totals per group and flags any contacts missing required fields.",
+    "snippet": "// Key types — understand these before diving in\n\ndeclare const __phone__: unique symbol;\ndeclare const __email__: unique symbol;\n\nexport type PhoneNumber  = string & { readonly [__phone__]: true };\nexport type EmailAddress = string & { readonly [__email__]: true };\n\nexport type ContactField = \"name\" | \"email\" | \"phone\" | \"company\";\n\nexport interface Contact {\n  readonly id:        string;\n  readonly firstName: string;\n  readonly lastName:  string;\n  readonly email:     EmailAddress;\n  readonly phone?:    PhoneNumber;   // optional → may appear in `incomplete`\n  readonly company?:  string;        // optional → may appear in `incomplete`\n}\n\nexport interface ExportSummary {\n  readonly totalContacts: number;\n  readonly byInitial:     Record<string, number>;\n  readonly incomplete:    Contact[];\n}\n\n// Function signatures you must implement:\nexport function createPhone(raw: string): PhoneNumber { … }\nexport function createEmail(raw: string): EmailAddress { … }\nexport function searchContacts(contacts: readonly Contact[], field: ContactField, query: string): Contact[] { … }\nexport function groupByInitial(contacts: readonly Contact[]): Record<string, Contact[]> { … }\nexport function exportSummary(contacts: readonly Contact[]): ExportSummary { … }",
+    "goals": [
+      "Define branded PhoneNumber and EmailAddress types using unique symbols, and implement smart constructors that validate and stamp raw strings.",
+      "Implement searchContacts to filter contacts case-insensitively by a typed ContactField, correctly resolving each field to its string value.",
+      "Implement groupByInitial to bucket contacts into a Record keyed by the uppercased first letter of firstName (or '#' for empty names).",
+      "Implement exportSummary to produce an ExportSummary with total count, per-initial counts, and a list of contacts missing phone or company."
+    ],
+    "hints": [
+      "Branded types work by intersecting a base type with an object carrying a unique symbol property — the smart constructor is the only place that performs the cast.",
+      "For searchContacts, build a small helper that extracts the right string from a Contact given a ContactField value — a switch statement over the union keeps it exhaustive.",
+      "groupByInitial and exportSummary share the same grouping logic; consider calling groupByInitial inside exportSummary to avoid duplicating the bucketing code."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Branded / Nominal Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates"
+      },
+      {
+        "title": "TypeScript Handbook — Utility Types (Record, Pick, Omit)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "TypeScript Handbook — Literal & Union Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types"
+      },
+      {
+        "title": "MDN — String.prototype.includes (case-insensitive search pattern)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/includes"
+      }
+    ]
   }
 ]
