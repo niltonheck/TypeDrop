@@ -10959,5 +10959,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/includes"
       }
     ]
+  },
+  {
+    "date": "2026-12-29",
+    "name": "Typed Event Pipeline: Filtering, Transformation & Delivery Report",
+    "difficulty": "Medium",
+    "description": "You're building the core of an analytics event pipeline (think Segment or Rudderstack). Incoming events carry typed payloads and source metadata, a pipeline applies a chain of typed middleware transforms, a router dispatches each transformed event to matching destinations based on filter rules, and a delivery report summarises successes, failures, and dropped events per destination.",
+    "snippet": "// Key types & main function signatures\n\ntype PipelineEvent = PageEvent | TrackEvent | IdentifyEvent;  // discriminated on `kind`\n\ntype Middleware = (event: PipelineEvent) => PipelineEvent | null;\n\ntype DeliveryOutcome =\n  | { status: \"delivered\" }\n  | { status: \"failed\";  reason: string }\n  | { status: \"dropped\"; reason: string };\n\ntype Router = {\n  route: (event: PipelineEvent) => Map<DestId, DeliveryOutcome>;\n};\n\n// --- functions you must implement ---\n\nfunction createPipeline(middlewares: readonly Middleware[]): Pipeline;\n\nfunction buildRouter(\n  entries: ReadonlyArray<readonly [Destination, FilterRule]>\n): Router;\n\nfunction generateDeliveryReport(\n  outcomes: ReadonlyArray<Map<DestId, DeliveryOutcome> | null>,\n  destinations: ReadonlyArray<Destination>\n): DeliveryReport;\n",
+    "goals": [
+      "Define and correctly narrow the `PipelineEvent` discriminated union across all three middleware and routing implementations.",
+      "Implement `createPipeline` so it threads an event through an ordered middleware chain and short-circuits on the first `null` drop.",
+      "Implement `buildRouter` so it dispatches each event to every destination whose `FilterRule` (kind list + optional predicate) matches, recording a filtered-drop outcome for non-matching destinations.",
+      "Implement `generateDeliveryReport` to aggregate per-destination delivered/failed/dropped counts and deduplicated failure reasons from a mixed array of routing outcome maps and pipeline-dropped nulls."
+    ],
+    "hints": [
+      "For `createPipeline`, `Array.prototype.reduce` works well — but only if you handle early `null` termination; a plain `for…of` loop with an early `return null` is cleaner.",
+      "In `buildRouter`, check `rule.kinds.includes(event.kind) || rule.kinds.includes('*')` before calling the optional predicate — both conditions must pass for a match.",
+      "In `generateDeliveryReport`, build a `Map<DestId, DestinationSummary>` keyed by destination id first, then convert to an array; use a `Set<string>` per destination to deduplicate failure reasons before writing to `failureReasons`."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript — Utility Types (Readonly, Record, Extract)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      },
+      {
+        "title": "MDN — Map",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+      },
+      {
+        "title": "TypeScript — Branded / Nominal Types pattern",
+        "url": "https://www.typescriptlang.org/play#example/nominal-typing"
+      }
+    ]
   }
 ]
