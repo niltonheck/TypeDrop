@@ -10995,5 +10995,42 @@
         "url": "https://www.typescriptlang.org/play#example/nominal-typing"
       }
     ]
+  },
+  {
+    "date": "2026-12-30",
+    "name": "Typed Job Scheduler: Task Queues, Dependency Graphs & Execution Report",
+    "difficulty": "Hard",
+    "description": "You're building the scheduling core for a distributed job runner (think GitHub Actions or Temporal). Jobs carry typed payloads and retry policies, a dependency resolver topologically sorts them into execution waves, a typed runner processes each wave with concurrency limits and captures per-job outcomes, and a final execution report aggregates durations, retries, and failures — the compiler must enforce every job shape, branded ID, dependency edge, retry policy variant, and report field.",
+    "snippet": "// Key types at a glance\n\ndeclare const __jobIdBrand: unique symbol;\ndeclare const __waveIndexBrand: unique symbol;\n\nexport type JobId     = string & { readonly [__jobIdBrand]:     never };\nexport type WaveIndex = number & { readonly [__waveIndexBrand]: never };\n\nexport type RetryPolicy =\n  | { kind: \"none\" }\n  | { kind: \"fixed\";       attempts: number; delayMs: number }\n  | { kind: \"exponential\"; attempts: number; baseDelayMs: number; maxDelayMs: number };\n\nexport interface Job<TPayload> {\n  id: JobId;\n  name: string;\n  payload: TPayload;\n  dependsOn: ReadonlyArray<JobId>;\n  retryPolicy: RetryPolicy;\n  timeoutMs: number;\n}\n\n// Main entry point\nexport async function runScheduler(\n  jobs: ReadonlyArray<Job<unknown>>,\n  outcomeMap: ReadonlyMap<JobId, ForcedOutcome>,\n  concurrency: number\n): Promise<ExecutionReport> { /* TODO */ throw new Error(\"not implemented\"); }\n",
+    "goals": [
+      "Define all branded types, discriminated unions, and generic interfaces so the file compiles under strict: true with no `any`.",
+      "Implement resolveDependencies using Kahn's topological sort, correctly grouping jobs into ExecutionWaves and throwing on cycles or unknown deps.",
+      "Implement simulateJobRun to produce the correct JobOutcome by narrowing over ForcedOutcome and RetryPolicy variants.",
+      "Implement runScheduler to process waves sequentially with concurrency-limited Promise.all batches, propagate dependency failures transitively, and return a fully populated ExecutionReport.",
+      "Implement summariseRetries to aggregate extra retry attempts per RetryPolicy kind across all failed jobs using Record<RetryPolicy[\"kind\"], number>."
+    ],
+    "hints": [
+      "For transitive skip propagation in runScheduler, maintain a Set<JobId> of 'poisoned' job IDs (failed or skipped) and check dependsOn membership before deciding whether to skip each job in a wave.",
+      "To batch an array into chunks of `concurrency` for Promise.all, slice the jobs array and loop — await each chunk before starting the next so waves remain sequential.",
+      "When narrowing RetryPolicy in simulateJobRun, a switch on policy.kind with a default branch that calls a never-returning exhaustive check will satisfy the compiler and catch missing cases at compile time."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook — Branded / Nominal Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates"
+      },
+      {
+        "title": "TypeScript Handbook — Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "MDN — Promise.all",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+      },
+      {
+        "title": "TypeScript Handbook — Utility Types (Record, Extract)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      }
+    ]
   }
 ]
