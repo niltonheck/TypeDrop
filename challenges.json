@@ -11032,5 +11032,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
       }
     ]
+  },
+  {
+    "date": "2026-12-31",
+    "name": "Typed Notification Router: Channels, Preferences & Delivery Summary",
+    "difficulty": "Medium",
+    "description": "You're building the notification dispatch core for a SaaS platform (think PagerDuty or Courier). Users have typed channel preferences and quiet-hour windows, incoming notifications carry priority levels and content variants, and after a dispatch run you must produce a typed delivery summary that counts successes, skips, and failures per channel.",
+    "snippet": "// Key types & main function signatures\n\ntype Channel = \"email\" | \"sms\" | \"push\" | \"slack\";\ntype Priority = \"low\" | \"normal\" | \"critical\";\ntype SkipReason = \"channel_not_enabled\" | \"below_min_priority\" | \"quiet_hours\" | \"no_preferences_found\";\n\ntype DispatchResult =\n  | { status: \"sent\";    notificationId: NotificationId; channel: Channel }\n  | { status: \"skipped\"; notificationId: NotificationId; channel: Channel; reason: SkipReason }\n  | { status: \"failed\";  notificationId: NotificationId; channel: Channel; error: string };\n\ntype ChannelStats = { [C in Channel]: { sent: number; skipped: number; failed: number } };\n\ninterface DeliverySummary {\n  totalDispatched: number;\n  totalSent: number; totalSkipped: number; totalFailed: number;\n  byChannel: ChannelStats;\n  skipReasons: Record<SkipReason, number>;\n}\n\nfunction dispatchNotification(\n  notification: Notification,\n  preferences: ReadonlyMap<UserId, UserPreferences>,\n  currentHour: number\n): DispatchResult[] { /* TODO */ }\n\nfunction runNotificationRouter(\n  notifications: Notification[],\n  preferences: ReadonlyMap<UserId, UserPreferences>,\n  currentHour: number\n): { results: DispatchResult[]; summary: DeliverySummary } { /* TODO */ }",
+    "goals": [
+      "Implement branded-type constructors for `UserId` and `NotificationId` with runtime validation.",
+      "Implement `isInQuietHours` correctly handling midnight-wrapping time windows and `comparePriority` with a strict low < normal < critical ordering.",
+      "Implement `dispatchNotification` to apply the four dispatch rules in order (no prefs → skipped, below min priority → skipped, quiet hours for non-critical → skipped, otherwise → sent).",
+      "Implement `buildDeliverySummary` using a mapped type (`ChannelStats`) and `Record<SkipReason, number>` to guarantee all keys are present, then wire everything together in `runNotificationRouter`."
+    ],
+    "hints": [
+      "For `isInQuietHours`, a wrap-around window (start > end) means the quiet period crosses midnight — split into two range checks: `hour >= start || hour < end`.",
+      "Use a `const` priority rank object (e.g., `{ low: 0, normal: 1, critical: 2 }`) and index it with `Priority` to implement `comparePriority` without a switch.",
+      "When initialising `byChannel` in `buildDeliverySummary`, consider using `satisfies ChannelStats` on an object literal to let the compiler verify all four channel keys are present."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript — Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TypeScript — Narrowing (discriminated unions)",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript — `satisfies` operator",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
+      },
+      {
+        "title": "TypeScript — Utility Types (Record, Extract, etc.)",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+      }
+    ]
   }
 ]
