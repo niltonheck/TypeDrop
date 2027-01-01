@@ -11068,5 +11068,41 @@
         "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html"
       }
     ]
+  },
+  {
+    "date": "2027-01-01",
+    "name": "Typed Query Planner: Parse, Optimize & Execution Report",
+    "difficulty": "Hard",
+    "description": "You're building the query planning core for an in-memory analytical database (think DuckDB or ClickHouse). Raw SQL-like query descriptors are parsed into a typed logical plan, an optimizer applies a chain of typed rewrite rules to produce a physical plan, a typed executor runs each physical operator and captures per-operator metrics, and a final execution report aggregates row counts, spill events, and operator timings — the compiler must enforce every plan node shape, branded column reference, rewrite rule variant, operator kind, and report field.",
+    "snippet": "// Key types and main pipeline entry point\n\ntype Brand<B, Tag extends string> = B & { readonly __brand: Tag };\nexport type TableName  = Brand<string, \"TableName\">;\nexport type ColumnRef  = Brand<string, \"ColumnRef\">;\nexport type PlanNodeId = Brand<string, \"PlanNodeId\">;\n\nexport type LogicalNode =\n  | { readonly kind: \"scan\";      readonly id: PlanNodeId; readonly table: TableName; readonly alias?: string }\n  | { readonly kind: \"filter\";    readonly id: PlanNodeId; readonly source: LogicalNode; readonly predicate: Predicate }\n  | { readonly kind: \"join\";      readonly id: PlanNodeId; readonly left: LogicalNode; readonly right: LogicalNode;\n      readonly on: Predicate; readonly joinType: \"inner\" | \"left\" | \"cross\" }\n  | { readonly kind: \"limit\";     readonly id: PlanNodeId; readonly source: LogicalNode; readonly count: number }\n  | { readonly kind: \"sort\";      readonly id: PlanNodeId; readonly source: LogicalNode; readonly orderBy: ReadonlyArray<SortKey> }\n  // …and more variants\n\nexport type RewriteRule = {\n  readonly name: string;\n  readonly apply: (node: LogicalNode) => LogicalNode;\n};\n\nexport function runQueryPipeline(options: {\n  readonly logicalPlan:    LogicalNode;\n  readonly rules:          ReadonlyArray<RewriteRule>;\n  readonly statsLookup:    (table: TableName) => number;\n  readonly spillThreshold: number;\n}): ExecutionReport { /* TODO */ throw new Error(\"not implemented\"); }",
+    "goals": [
+      "Implement branded type constructors with runtime validation for TableName, ColumnRef, and PlanNodeId.",
+      "Implement three typed RewriteRule strategies (predicatePushdown, limitPushdown, eliminateDoubleNot) that pattern-match on discriminated union variants.",
+      "Implement a post-order DFS optimizer and a logical-to-physical plan translator that exhaustively handles all node variants without type assertions.",
+      "Implement the execution simulation and build a fully typed ExecutionReport with per-kind breakdowns sorted by total elapsed time."
+    ],
+    "hints": [
+      "Use a `switch (node.kind)` with a `default: node satisfies never` exhaustiveness check inside `optimizeLogicalPlan` and `translateToPhysical` — TypeScript will catch any missing variant.",
+      "For `buildExecutionReport`'s operatorBreakdown, a `Map<PhysicalNode['kind'], …>` lets you accumulate per-kind totals in a single pass before converting to a sorted array.",
+      "In `predicatePushdown`, you only need to check `node.kind === 'filter' && node.source.kind === 'join'` — reconstruct the join node with a spread and an updated `on` field rather than mutating."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook: Narrowing & Discriminated Unions",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+      },
+      {
+        "title": "TypeScript Handbook: Conditional & Mapped Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+      },
+      {
+        "title": "TypeScript 5.x: satisfies operator",
+        "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator"
+      },
+      {
+        "title": "MDN: Array.prototype.reduce (for single-pass aggregation)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+      }
+    ]
   }
 ]
