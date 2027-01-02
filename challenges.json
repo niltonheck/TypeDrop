@@ -11104,5 +11104,41 @@
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
       }
     ]
+  },
+  {
+    "date": "2027-01-02",
+    "name": "Typed Recipe Box: Ingredients, Scaling & Shopping List",
+    "difficulty": "Easy",
+    "description": "You're building the core logic for a recipe management app (think Yummly or Paprika). Recipes carry typed ingredient lists with branded units, a scaling function adjusts quantities for a target serving count, and a shopping-list builder merges ingredients across multiple recipes — consolidating duplicates and flagging any items with incompatible units.",
+    "snippet": "// Key types & main function signatures\n\nexport type IngredientName = string & { readonly __brand: \"IngredientName\" };\nexport type RecipeName     = string & { readonly __brand: \"RecipeName\" };\nexport type ServingCount   = number & { readonly __brand: \"ServingCount\" };\n\nexport type Unit = \"g\" | \"kg\" | \"ml\" | \"l\" | \"tsp\" | \"tbsp\" | \"cup\" | \"piece\";\n\nexport interface Ingredient {\n  readonly name:     IngredientName;\n  readonly quantity: number;\n  readonly unit:     Unit;\n}\n\nexport interface Recipe {\n  readonly name:        RecipeName;\n  readonly servings:    ServingCount;\n  readonly ingredients: readonly Ingredient[];\n}\n\nexport interface ShoppingListEntry extends Ingredient {\n  readonly incompatibleUnits: boolean;\n}\n\nexport function scaleRecipe(recipe: Recipe, targetServings: ServingCount): Recipe { ... }\nexport function buildShoppingList(recipes: readonly Recipe[]): ShoppingListEntry[] { ... }",
+    "goals": [
+      "Define branded types for IngredientName, RecipeName, and ServingCount with runtime-validating constructor functions.",
+      "Implement scaleRecipe to return a new, proportionally adjusted Recipe without mutating the original.",
+      "Implement buildShoppingList to sum quantities for matching name+unit pairs across all recipes.",
+      "Flag every ShoppingListEntry with incompatibleUnits: true when the same ingredient name appears under more than one distinct Unit."
+    ],
+    "hints": [
+      "Use a Map<string, ShoppingListEntry> keyed by `\"${name}::${unit}\"` to accumulate quantities in buildShoppingList, then a second Map<IngredientName, Set<Unit>> to detect unit conflicts.",
+      "Branded types are just intersection types — your constructor can use `Object.assign` or a cast-free return trick: declare the return type as the brand and validate before returning.",
+      "Round scaled quantities with `Math.round(value * 10000) / 10000` to keep floating-point results clean."
+    ],
+    "docs": [
+      {
+        "title": "TypeScript Handbook – Literal Types & Widening",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-types"
+      },
+      {
+        "title": "TypeScript Handbook – Interfaces",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html"
+      },
+      {
+        "title": "MDN – Map object",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+      },
+      {
+        "title": "TypeScript Deep Dive – Branded Types",
+        "url": "https://basarat.gitbook.io/typescript/main-1/nominaltyping"
+      }
+    ]
   }
 ]
